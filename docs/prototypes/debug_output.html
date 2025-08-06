@@ -1,0 +1,32 @@
+<h1>Debug: Route Not Found</h1><pre>Route not found for path: /auth/login, method: GET
+
+Available routes:
+Group: public
+  GET / -> HomeController::index
+  GET /project/{id} -> ProjectController::show
+  GET /project/{id}/gallery -> ProjectController::gallery
+
+Group: auth
+  POST /auth/login -> AuthController::login
+  GET /auth/verify/{token} -> AuthController::verify
+  GET /auth/logout -> AuthController::logout
+
+Group: admin
+  GET /admin -> AdminController::dashboard
+  GET /admin/projects -> AdminController::projectsList
+  POST /admin/projects/create -> AdminController::createProject
+  POST /admin/projects/{id}/edit -> AdminController::updateProject
+  POST /admin/projects/{id}/delete -> AdminController::deleteProject
+  GET /admin/projects/{id}/gallery -> AdminController::projectGallery
+  POST /admin/projects/{id}/gallery/upload -> AdminController::uploadImage
+  POST /admin/projects/{id}/gallery/{imageId}/delete -> AdminController::deleteImage
+  GET /admin/layout -> AdminController::layoutOrganize
+  POST /admin/layout/save -> AdminController::saveLayout
+  POST /admin/settings/cabinet -> AdminController::saveCabinetSettings
+
+Group: api
+  POST /api/projects -> ApiController::createProject
+  DELETE /api/projects/{id} -> ApiController::deleteProject
+  PUT /api/layout -> ApiController::updateLayout
+
+</pre>
