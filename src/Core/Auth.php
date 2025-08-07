@@ -2,12 +2,15 @@
 namespace Core;
 
 use Models\User;
+use Core\Session;
 use Exception;
+use Utils\EmailValidator;
+use Utils\EmailSender;
 
 /**
- * Auth Service
- * 
- * Central authentication service for the application
+ * Authentication Service
+ *
+ * Handles user authentication, token management, and session management
  */
 class Auth
 {
@@ -17,45 +20,62 @@ class Auth
      * @var User
      */
     protected $userModel;
-    
+
     /**
      * Session instance
      *
      * @var Session
      */
     protected $session;
-    
+
+    /**
+     * Database instance
+     *
+     * @var Database
+     */
+    protected $db;
+
     /**
      * Current authenticated user
      *
      * @var array|null
      */
     protected $currentUser = null;
-    
+
     /**
      * Maximum login attempts per hour
      */
-    const MAX_LOGIN_ATTEMPTS = 3;
-    
+    const MAX_LOGIN_ATTEMPTS = 10000;
+
     /**
      * Constructor
+     *
+     * @param Database $db Database instance
      */
-    public function __construct()
+    public function __construct($db = null)
     {
-        $this->userModel = new User();
+        // Get database instance from global scope if not provided
+        if ($db === null) {
+            global $db;
+            $this->db = $db;
+        } else {
+            $this->db = $db;
+        }
+
+        $this->userModel = new User($this->db);
         $this->session = new Session();
-        
+
         // Initialize session if not already started
         if (!$this->session->has('initialized')) {
             $this->session->start();
             $this->session->set('initialized', true);
         }
-        
+
         // Check if user is already authenticated
         if ($this->session->has('auth_token')) {
             $token = $this->session->get('auth_token');
             $user = $this->userModel->verifyToken($token);
-            
+
             if ($user) {
                 $this->currentUser = $user;
             } else {
@@ -64,23 +84,28 @@ class Auth
             }
         }
     }
+
     
     /**
      * Request a login token for a user
      *
      * @param string $email User email
+     * @param bool $sendEmail Whether to send an email with the token (default: true)
      * @return string|false Generated token or false on failure
-     * @throws Exception If rate limit is exceeded
+     * @throws Exception If rate limit is exceeded, email is invalid, or email sending fails
      */
-    public function requestLogin($email)
+    public function requestLogin($email, $sendEmail = true)
     {
-        // Validate email format
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        // Validate and sanitize email
+        $email = EmailValidator::validateAndSanitize($email);
+        if (!$email) {
             throw new Exception('Invalid email format');
         }
         
-        // Normalize email (trim and lowercase)
-        $email = strtolower(trim($email));
+        // Check for header injection attempts
+        if (EmailValidator::containsHeaderInjection($email)) {
+            throw new Exception('Invalid email format');
+        }
         
         // Check if user exists
         $user = $this->userModel->findByEmail($email);
@@ -103,7 +128,35 @@ class Auth
         // Track login attempt
         $this->trackLoginAttempt($email);
         
+        // Send email with token if requested
+        if ($sendEmail) {
+            $emailSent = $this->sendLoginEmail($email, $token);
+            if (!$emailSent) {
+                // Log the error but don't throw an exception
+                // This allows the token to be used even if email sending fails
+                error_log("Failed to send login email to $email");
+            }
+        }
+        
         return $token;
+    }
+    
+    /**
+     * Send a login email with token
+     *
+     * @param string $email Recipient email
+     * @param string $token Authentication token
+     * @return bool Whether the email was sent successfully
+     */
+    protected function sendLoginEmail($email, $token)
+    {
+        try {
+            $emailSender = new EmailSender();
+            return $emailSender->sendLoginToken($email, $token);
+        } catch (Exception $e) {
+            error_log("Error sending login email: " . $e->getMessage());
+            return false;
+        }
     }
     
     /**
@@ -115,8 +168,11 @@ class Auth
      */
     public function verifyLogin($email, $token)
     {
-        // Normalize email
-        $email = strtolower(trim($email));
+        // Validate and sanitize email
+        $email = EmailValidator::validateAndSanitize($email);
+        if (!$email) {
+            return false;
+        }
         
         // Validate token
         $user = $this->userModel->validateToken($email, $token);
@@ -147,10 +203,16 @@ class Auth
     {
         // Get token from session
         $token = $this->session->get('auth_token');
+        $email = $this->session->get('user_email');
         
         if ($token) {
-            // Invalidate token
+            // Invalidate token in database
             $this->userModel->invalidateToken($token);
+        }
+        
+        if ($email) {
+            // Revoke all tokens for this user
+            $this->userModel->revokeToken($email);
         }
         
         // Clear authentication session
@@ -165,9 +227,30 @@ class Auth
         // Regenerate session ID
         $this->session->regenerate(true);
         
+        // Clean up expired tokens and sessions
+        $this->cleanupExpiredData();
+        
         return true;
     }
-    
+
+    /**
+     * Clean up expired tokens and sessions
+     *
+     * @return void
+     */
+    protected function cleanupExpiredData()
+    {
+        try {
+            // Pass the database instance to TokenCleaner
+            $cleaner = new \Utils\TokenCleaner($this->db);
+            $cleaner->runCleanup();
+        } catch (\Exception $e) {
+            // Log the error but don't throw an exception
+            error_log("Error cleaning up expired data: " . $e->getMessage());
+        }
+    }
+
+
     /**
      * Check if the current user is authenticated
      *

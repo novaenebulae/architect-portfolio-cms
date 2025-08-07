@@ -182,4 +182,239 @@ class Layout extends Model
         
         return $count > 0;
     }
+    
+    /**
+     * Get the complete hierarchy of layout items
+     *
+     * @param int $parentItemId Parent item ID (0 for home page)
+     * @return array Hierarchical layout structure
+     */
+    public function getHierarchy($parentItemId = 0)
+    {
+        // Get all items at this level
+        $items = $this->findBy('parentitemid', $parentItemId, 'sortorder ASC');
+        
+        // If no items, return empty array
+        if (empty($items)) {
+            return [];
+        }
+        
+        // Process each item to add content and children
+        $itemModel = new \Models\Item();
+        
+        foreach ($items as &$item) {
+            // Add content if it's a project
+            if ($item['itemtype'] === 'project' && $item['itemid']) {
+                $project = $itemModel->getProject($item['itemid']);
+                if ($project) {
+                    $project = $itemModel->parseMetadata($project);
+                    $item['content'] = $project;
+                }
+            }
+            
+            // Add children recursively
+            $children = $this->getHierarchy($item['id']);
+            if (!empty($children)) {
+                $item['children'] = $children;
+            }
+        }
+        
+        return $items;
+    }
+    
+    /**
+     * Get children of a layout item
+     *
+     * @param int $parentId Parent layout item ID
+     * @return array Children layout items
+     */
+    public function getChildrenOf($parentId)
+    {
+        return $this->findBy('parentitemid', $parentId, 'sortorder ASC');
+    }
+    
+    /**
+     * Move a layout item to a new parent
+     *
+     * @param int $itemId Layout item ID
+     * @param int $newParentId New parent layout item ID
+     * @param int|null $position Position in the new parent (null for last)
+     * @return bool Whether the move was successful
+     */
+    public function moveItem($itemId, $newParentId, $position = null)
+    {
+        // Get the item
+        $item = $this->find($itemId);
+        
+        if (!$item) {
+            return false;
+        }
+        
+        // Check if the new parent exists (unless it's the root)
+        if ($newParentId > 0) {
+            $parent = $this->find($newParentId);
+            
+            if (!$parent) {
+                return false;
+            }
+            
+            // Check for circular dependency
+            if ($this->isDescendantOf($newParentId, $itemId)) {
+                return false;
+            }
+        }
+        
+        // If position is not specified, place at the end
+        if ($position === null) {
+            $maxOrder = $this->getMaxSortOrder($newParentId);
+            $position = $maxOrder + 1;
+        }
+        
+        // Update the item
+        return $this->update($itemId, [
+            'parentitemid' => $newParentId,
+            'sortorder' => $position
+        ]);
+    }
+    
+    /**
+     * Check if an item is a descendant of another item
+     *
+     * @param int $itemId Item ID
+     * @param int $potentialAncestorId Potential ancestor ID
+     * @return bool Whether the item is a descendant of the potential ancestor
+     */
+    public function isDescendantOf($itemId, $potentialAncestorId)
+    {
+        // If they're the same, it's not a descendant
+        if ($itemId == $potentialAncestorId) {
+            return false;
+        }
+        
+        // Get the item
+        $item = $this->find($itemId);
+        
+        if (!$item) {
+            return false;
+        }
+        
+        // If the item is at the root level, it's not a descendant
+        if ($item['parentitemid'] == 0) {
+            return false;
+        }
+        
+        // If the item's parent is the potential ancestor, it's a descendant
+        if ($item['parentitemid'] == $potentialAncestorId) {
+            return true;
+        }
+        
+        // Check if the item's parent is a descendant of the potential ancestor
+        return $this->isDescendantOf($item['parentitemid'], $potentialAncestorId);
+    }
+    
+    /**
+     * Validate the hierarchy to ensure there are no circular dependencies
+     *
+     * @return array Validation result with 'valid' and 'errors' keys
+     */
+    public function validateHierarchy()
+    {
+        $errors = [];
+        
+        // Get all layout items
+        $items = $this->findAll();
+        
+        // Check each item
+        foreach ($items as $item) {
+            // Skip root items
+            if ($item['parentitemid'] == 0) {
+                continue;
+            }
+            
+            // Check if parent exists
+            $parent = $this->find($item['parentitemid']);
+            
+            if (!$parent) {
+                $errors[] = "Item {$item['id']} has non-existent parent {$item['parentitemid']}";
+                continue;
+            }
+            
+            // Check for circular dependency
+            if ($this->isDescendantOf($item['parentitemid'], $item['id'])) {
+                $errors[] = "Circular dependency detected: item {$item['id']} is an ancestor of its parent {$item['parentitemid']}";
+            }
+        }
+        
+        return [
+            'valid' => empty($errors),
+            'errors' => $errors
+        ];
+    }
+    
+    /**
+     * Clean up orphaned layout items
+     *
+     * @return int Number of orphaned items removed
+     */
+    public function cleanOrphans()
+    {
+        $count = 0;
+        
+        // Get all layout items
+        $items = $this->findAll();
+        
+        // Check each item
+        foreach ($items as $item) {
+            // Skip root items
+            if ($item['parentitemid'] == 0) {
+                continue;
+            }
+            
+            // Check if parent exists
+            $parent = $this->find($item['parentitemid']);
+            
+            if (!$parent) {
+                // Parent doesn't exist, move to root
+                $this->update($item['id'], [
+                    'parentitemid' => 0
+                ]);
+                $count++;
+            }
+        }
+        
+        return $count;
+    }
+    
+    /**
+     * Recalculate sort order for all items
+     *
+     * @return bool Whether the recalculation was successful
+     */
+    public function recalculateOrder()
+    {
+        $this->db->beginTransaction();
+        
+        try {
+            // Get all parent IDs
+            $sql = "SELECT DISTINCT parentitemid FROM {$this->table}";
+            $parentIds = $this->db->fetchColumn($sql, [], true);
+            
+            // For each parent, reorder its children
+            foreach ($parentIds as $parentId) {
+                $children = $this->findBy('parentitemid', $parentId, 'sortorder ASC');
+                
+                foreach ($children as $index => $child) {
+                    $this->update($child['id'], [
+                        'sortorder' => $index + 1
+                    ]);
+                }
+            }
+            
+            $this->db->commit();
+            return true;
+        } catch (\Exception $e) {
+            $this->db->rollback();
+            return false;
+        }
+    }
 }

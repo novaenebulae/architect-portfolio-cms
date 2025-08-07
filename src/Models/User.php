@@ -234,7 +234,7 @@ class User extends Model
         
         return $updated ? true : false;
     }
-    
+
     /**
      * Clear expired tokens from the database
      *
@@ -243,15 +243,12 @@ class User extends Model
     public function clearExpiredTokens()
     {
         $now = date('Y-m-d H:i:s');
-        $sql = "UPDATE {$this->table} SET token = NULL, token_expires = NULL WHERE token_expires < :now";
-        
-        $stmt = $this->db->prepare($sql);
-        $stmt->bindParam(':now', $now);
-        $stmt->execute();
-        
-        return $stmt->rowCount();
+        $sql = "UPDATE {$this->table} SET token = NULL, token_expires = NULL WHERE token_expires < ?";
+
+        // Utiliser la méthode execute qui retourne directement le nombre de lignes affectées
+        return $this->db->execute($sql, [$now]);
     }
-    
+
     /**
      * Create a new user
      *

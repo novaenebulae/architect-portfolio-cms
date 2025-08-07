@@ -1,10 +1,12 @@
 <?php
 namespace Controllers;
 
+use Core\Auth;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
 use Models\User;
+use Utils\EmailValidator;
 
 /**
  * Auth Controller
@@ -21,14 +23,24 @@ class AuthController extends Controller
     protected $userModel;
     
     /**
+     * Auth service
+     *
+     * @var Auth
+     */
+    protected $auth;
+    
+    /**
      * Constructor
      */
     public function __construct()
     {
         parent::__construct();
         $this->userModel = $this->model('User');
+
+        // Passer l'instance de base de données à Auth
+        $this->auth = new Auth($this->db);
     }
-    
+
     /**
      * Display login form
      *
@@ -81,30 +93,65 @@ class AuthController extends Controller
         // Get email from request
         $email = $request->param('email');
         
-        // Find user by email
-        $user = $this->userModel->findByEmail($email);
-        
-        if (!$user) {
-            $this->flash('error', 'User not found');
+        // Validate and sanitize email
+        $email = EmailValidator::validateAndSanitize($email);
+        if (!$email) {
+            $this->flash('error', 'Invalid email format');
             return $this->redirect('/auth/login');
         }
-        
-        // Generate token
-        $token = $this->userModel->generateToken($email);
+
+        try {
+            // Request login token and send email
+            $token = $this->auth->requestLogin($email, true);
+
+            // Set success flash message
+            $this->flash('success', 'Un lien de connexion a été envoyé à votre adresse email.');
+
+            if ($this->config['app']['environment'] === 'dev') {
+                $this->flash('info', 'Mode développement - Token: ' . $token);
+                $this->flash('warning', 'Cliquez ici pour vous connecter directement : <a href="/auth/verify/' . $token . '">Connexion directe</a>');
+            }
+
+
+            return $this->redirect('/auth/login');
+
+        } catch (\Exception $e) {
+            // Handle specific error cases
+            if (strpos($e->getMessage(), 'User not found') !== false) {
+                $this->flash('error', 'No account found with this email address');
+            } else if (strpos($e->getMessage(), 'Too many login attempts') !== false) {
+                $this->flash('error', 'Too many login attempts. Please try again later.');
+            } else {
+                $this->flash('error', 'An error occurred while processing your request: ' . $e->getMessage());
+                // Log the error
+                error_log('Login error: ' . $e->getMessage());
+            }
+            
+            return $this->redirect('/auth/login');
+        }
+    }
+    
+    /**
+     * Display verify form
+     *
+     * @param Request $request Request object
+     * @return Response
+     */
+    public function showVerifyForm(Request $request)
+    {
+        // Get token from route parameter
+        $token = $request->getRouteParam('token');
         
         if (!$token) {
-            $this->flash('error', 'Failed to generate authentication token');
+            $this->flash('error', 'Invalid token');
             return $this->redirect('/auth/login');
         }
         
-        // In a real application, we would send an email with the token link
-        // For this implementation, we'll just redirect to the verify page with the token
-        
-        // Set a flash message with instructions
-        $this->flash('info', 'In a real application, an email would be sent with a login link. For this demo, you can use the link below to log in.');
-        
-        // Redirect to verify page with token
-        return $this->redirect('/auth/verify/' . $token);
+        // Render verify form
+        return $this->render('auth/verify', [
+            'title' => 'Verify Login',
+            'token' => $token
+        ], 'auth');
     }
     
     /**
@@ -123,25 +170,44 @@ class AuthController extends Controller
             return $this->redirect('/auth/login');
         }
         
-        // Verify token
-        $user = $this->userModel->verifyToken($token);
+        // Get email from request or session
+        $email = $request->param('email');
         
-        if (!$user) {
-            $this->flash('error', 'Invalid or expired token');
-            return $this->redirect('/auth/login');
+        if (!$email) {
+            // Try to extract email from token (if using JWT or similar)
+            // For our simple token system, we need to find the user by token first
+            $user = $this->userModel->findByToken($token);
+            if ($user) {
+                $email = $user['email'];
+            } else {
+                $this->flash('error', 'Invalid or expired token');
+                return $this->redirect('/auth/login');
+            }
         }
         
-        // Set authentication in session
-        $this->setSession('auth_token', $token);
-        $this->setSession('user_id', $user['id']);
-        $this->setSession('user_email', $user['email']);
-        $this->setSession('user_role', $user['role']);
-        
-        // Set success flash message
-        $this->flash('success', 'You have been successfully logged in');
-        
-        // Redirect to admin dashboard
-        return $this->redirect('/admin');
+        try {
+            // Verify login with token
+            $success = $this->auth->verifyLogin($email, $token);
+            
+            if (!$success) {
+                $this->flash('error', 'Invalid or expired token');
+                return $this->redirect('/auth/login');
+            }
+            
+            // Get user data
+            $user = $this->auth->getCurrentUser();
+            
+            // Set success flash message
+            $this->flash('success', 'You have been successfully logged in');
+            
+            // Redirect to admin dashboard
+            return $this->redirect('/admin');
+            
+        } catch (\Exception $e) {
+            $this->flash('error', 'An error occurred during verification: ' . $e->getMessage());
+            error_log('Verification error: ' . $e->getMessage());
+            return $this->redirect('/auth/login');
+        }
     }
     
     /**
@@ -152,22 +218,23 @@ class AuthController extends Controller
      */
     public function logout(Request $request)
     {
-        // Get token from session
-        $token = $this->session('auth_token');
-        
-        if ($token) {
-            // Invalidate token
-            $this->userModel->invalidateToken($token);
+        try {
+            // Use Auth service to handle logout
+            $success = $this->auth->logout();
             
-            // Clear authentication session
-            $this->removeSession('auth_token');
-            $this->removeSession('user_id');
-            $this->removeSession('user_email');
-            $this->removeSession('user_role');
+            if ($success) {
+                // Set success flash message
+                $this->flash('success', 'You have been successfully logged out');
+            } else {
+                // This should rarely happen, but just in case
+                $this->flash('error', 'An error occurred during logout');
+                error_log('Logout failed');
+            }
+        } catch (\Exception $e) {
+            // Log the error but still redirect to login page
+            $this->flash('error', 'An error occurred during logout');
+            error_log('Logout error: ' . $e->getMessage());
         }
-        
-        // Set success flash message
-        $this->flash('success', 'You have been successfully logged out');
         
         // Redirect to login page
         return $this->redirect('/auth/login');

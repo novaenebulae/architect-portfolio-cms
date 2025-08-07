@@ -191,15 +191,39 @@ class AdminController extends Controller
         
         // Handle cover image upload
         $coverImage = $request->file('coverimage');
-        if ($coverImage && $coverImage['error'] === UPLOAD_ERR_OK) {
-            $imageInfo = $this->imageModel->upload($coverImage, 'projects');
-            
-            if ($imageInfo) {
-                // Update project with cover image path
-                $this->itemModel->update($projectId, [
-                    'coverimagepath' => $this->imageModel->getImageUrl($imageInfo['filename'], 'projects')
-                ]);
+        if ($coverImage) {
+            if ($coverImage['error'] === UPLOAD_ERR_OK) {
+                error_log("Processing cover image upload for new project");
+                $imageInfo = $this->imageModel->upload($coverImage, 'projects');
+                
+                if ($imageInfo) {
+                    // Update project with cover image path
+                    $this->itemModel->update($projectId, [
+                        'coverimagepath' => $this->imageModel->getImageUrl($imageInfo['filename'], 'projects')
+                    ]);
+                    error_log("Cover image uploaded successfully for project ID: $projectId");
+                } else {
+                    error_log("Failed to process cover image upload for project ID: $projectId");
+                    $this->flash('error', 'Failed to process the cover image. Please try again with a different image.');
+                }
+            } else {
+                // Log and display specific error message based on error code
+                $errorMessages = [
+                    UPLOAD_ERR_INI_SIZE => "The uploaded file exceeds the server's maximum file size limit.",
+                    UPLOAD_ERR_FORM_SIZE => "The uploaded file exceeds the form's maximum file size limit.",
+                    UPLOAD_ERR_PARTIAL => "The file was only partially uploaded. Please try again.",
+                    UPLOAD_ERR_NO_FILE => "No file was selected for upload.",
+                    UPLOAD_ERR_NO_TMP_DIR => "Server error: Missing temporary folder for uploads.",
+                    UPLOAD_ERR_CANT_WRITE => "Server error: Failed to write file to disk.",
+                    UPLOAD_ERR_EXTENSION => "File upload was stopped by a PHP extension."
+                ];
+                
+                $errorMessage = $errorMessages[$coverImage['error']] ?? "Unknown upload error (code: {$coverImage['error']})";
+                error_log("Cover image upload error for project ID: $projectId - $errorMessage");
+                $this->flash('error', "Cover image upload failed: $errorMessage");
             }
+        } else {
+            error_log("No cover image provided for project ID: $projectId");
         }
         
         // Add to layout
@@ -296,13 +320,37 @@ class AdminController extends Controller
         
         // Handle cover image upload
         $coverImage = $request->file('coverimage');
-        if ($coverImage && $coverImage['error'] === UPLOAD_ERR_OK) {
-            $imageInfo = $this->imageModel->upload($coverImage, 'projects');
-            
-            if ($imageInfo) {
-                // Update project data with cover image path
-                $projectData['coverimagepath'] = $this->imageModel->getImageUrl($imageInfo['filename'], 'projects');
+        if ($coverImage) {
+            if ($coverImage['error'] === UPLOAD_ERR_OK) {
+                error_log("Processing cover image upload for project ID: $id");
+                $imageInfo = $this->imageModel->upload($coverImage, 'projects');
+                
+                if ($imageInfo) {
+                    // Update project data with cover image path
+                    $projectData['coverimagepath'] = $this->imageModel->getImageUrl($imageInfo['filename'], 'projects');
+                    error_log("Cover image uploaded successfully for project ID: $id");
+                } else {
+                    error_log("Failed to process cover image upload for project ID: $id");
+                    $this->flash('error', 'Failed to process the cover image. Please try again with a different image.');
+                }
+            } else {
+                // Log and display specific error message based on error code
+                $errorMessages = [
+                    UPLOAD_ERR_INI_SIZE => "The uploaded file exceeds the server's maximum file size limit.",
+                    UPLOAD_ERR_FORM_SIZE => "The uploaded file exceeds the form's maximum file size limit.",
+                    UPLOAD_ERR_PARTIAL => "The file was only partially uploaded. Please try again.",
+                    UPLOAD_ERR_NO_FILE => "No file was selected for upload.",
+                    UPLOAD_ERR_NO_TMP_DIR => "Server error: Missing temporary folder for uploads.",
+                    UPLOAD_ERR_CANT_WRITE => "Server error: Failed to write file to disk.",
+                    UPLOAD_ERR_EXTENSION => "File upload was stopped by a PHP extension."
+                ];
+                
+                $errorMessage = $errorMessages[$coverImage['error']] ?? "Unknown upload error (code: {$coverImage['error']})";
+                error_log("Cover image upload error for project ID: $id - $errorMessage");
+                $this->flash('error', "Cover image upload failed: $errorMessage");
             }
+        } else {
+            error_log("No new cover image provided for project ID: $id");
         }
         
         // Update project
@@ -435,18 +483,41 @@ class AdminController extends Controller
         
         // Handle image upload
         $image = $request->file('image');
-        if (!$image || $image['error'] !== UPLOAD_ERR_OK) {
+        if (!$image) {
+            error_log("No image file provided for gallery upload, project ID: $id");
             $this->flash('error', 'Please select an image to upload');
             return $this->redirect('/admin/projects/' . $id . '/gallery');
         }
         
+        if ($image['error'] !== UPLOAD_ERR_OK) {
+            // Log and display specific error message based on error code
+            $errorMessages = [
+                UPLOAD_ERR_INI_SIZE => "The uploaded file exceeds the server's maximum file size limit.",
+                UPLOAD_ERR_FORM_SIZE => "The uploaded file exceeds the form's maximum file size limit.",
+                UPLOAD_ERR_PARTIAL => "The file was only partially uploaded. Please try again.",
+                UPLOAD_ERR_NO_FILE => "No file was selected for upload.",
+                UPLOAD_ERR_NO_TMP_DIR => "Server error: Missing temporary folder for uploads.",
+                UPLOAD_ERR_CANT_WRITE => "Server error: Failed to write file to disk.",
+                UPLOAD_ERR_EXTENSION => "File upload was stopped by a PHP extension."
+            ];
+            
+            $errorMessage = $errorMessages[$image['error']] ?? "Unknown upload error (code: {$image['error']})";
+            error_log("Gallery image upload error for project ID: $id - $errorMessage");
+            $this->flash('error', "Image upload failed: $errorMessage");
+            return $this->redirect('/admin/projects/' . $id . '/gallery');
+        }
+        
         // Upload image
+        error_log("Processing gallery image upload for project ID: $id");
         $imageInfo = $this->imageModel->upload($image, 'projects/' . $id);
         
         if (!$imageInfo) {
-            $this->flash('error', 'Failed to upload image');
+            error_log("Failed to process gallery image upload for project ID: $id");
+            $this->flash('error', 'Failed to process the image. Please try again with a different image.');
             return $this->redirect('/admin/projects/' . $id . '/gallery');
         }
+        
+        error_log("Gallery image uploaded successfully for project ID: $id");
         
         // Set success flash message
         $this->flash('success', 'Image uploaded successfully');

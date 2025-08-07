@@ -101,7 +101,9 @@ class Router
         if (isset($route['middleware']) && is_array($route['middleware'])) {
             // Process middleware
             foreach ($route['middleware'] as $middleware) {
-                $middlewareClass = "\\Middleware\\{$middleware}Middleware";
+                // Capitalize the first letter of middleware name to match class naming convention
+                $middlewareName = ucfirst($middleware);
+                $middlewareClass = "\\Middleware\\{$middlewareName}Middleware";
                 
                 if (!class_exists($middlewareClass)) {
                     throw new Exception("Middleware class not found: $middlewareClass");

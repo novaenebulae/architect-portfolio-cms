@@ -68,7 +68,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'dashboard',
             'method' => 'GET',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Projects management
@@ -76,7 +76,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'projectsList',
             'method' => 'GET',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Create project form
@@ -84,7 +84,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'createProjectForm',
             'method' => 'GET',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Process project creation
@@ -92,7 +92,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'createProject',
             'method' => 'POST',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Edit project form
@@ -100,7 +100,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'editProjectForm',
             'method' => 'GET',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Process project update
@@ -108,7 +108,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'updateProject',
             'method' => 'POST',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Delete project
@@ -116,7 +116,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'deleteProject',
             'method' => 'POST',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Project gallery management
@@ -124,7 +124,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'projectGallery',
             'method' => 'GET',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Upload image to project
@@ -132,7 +132,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'uploadImage',
             'method' => 'POST',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Delete image from project
@@ -140,7 +140,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'deleteImage',
             'method' => 'POST',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Layout organization
@@ -148,7 +148,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'layoutOrganize',
             'method' => 'GET',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Save layout changes
@@ -156,7 +156,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'saveLayout',
             'method' => 'POST',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Cabinet settings
@@ -164,7 +164,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'cabinetSettings',
             'method' => 'GET',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
         
         // Save cabinet settings
@@ -172,7 +172,7 @@ return [
             'controller' => 'AdminController',
             'action' => 'saveCabinetSettings',
             'method' => 'POST',
-            'middleware' => ['auth'],
+            'middleware' => ['auth', 'admin'],
         ],
     ],
     

@@ -22,17 +22,30 @@
         
         <div class="auth-message">
             <p>
-                In a real application, a login link would be sent to your email address.
-                For this demo, you can use the button below to complete the login process.
+                A secure login link has been sent to your email address. 
+                Click the link in your email to complete the login process.
             </p>
             
+            <?php if (isset($token) && $this->config('app.environment') === 'dev'): ?>
+            <div class="dev-info">
+                <p class="dev-notice">Development Mode Information:</p>
+                <p>
+                    <strong>Token:</strong> <?= $this->escape($token ?? 'No token provided') ?>
+                </p>
+                <div class="auth-actions">
+                    <a href="/auth/verify/<?= $this->escape($token ?? '') ?>" class="btn btn-primary btn-block">Complete Login</a>
+                </div>
+            </div>
+            <?php else: ?>
             <p>
-                <strong>Token:</strong> <?= $this->escape($token ?? 'No token provided') ?>
+                If you don't see the email in your inbox, please check your spam folder.
+                The login link will expire in 24 hours for security reasons.
             </p>
+            <?php endif; ?>
         </div>
         
         <div class="auth-actions">
-            <a href="/auth/verify/<?= $this->escape($token ?? '') ?>" class="btn btn-primary btn-block">Complete Login</a>
+            <a href="/auth/login" class="btn btn-secondary btn-block">Back to Login</a>
         </div>
         
         <div class="auth-footer">
@@ -132,5 +145,25 @@
         background-color: #d1ecf1;
         color: #0c5460;
         border: 1px solid #bee5eb;
+    }
+    
+    .dev-info {
+        margin-top: 1.5rem;
+        padding: 1rem;
+        background-color: #fff3cd;
+        border: 1px dashed #ffeeba;
+        border-radius: 4px;
+    }
+    
+    .dev-notice {
+        font-weight: bold;
+        color: #856404;
+        margin-bottom: 0.5rem;
+    }
+    
+    .btn-secondary {
+        background-color: #6c757d;
+        color: white;
+        border: none;
     }
 </style>

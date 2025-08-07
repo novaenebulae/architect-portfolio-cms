@@ -4,7 +4,7 @@ namespace Core;
 /**
  * Session Class
  * 
- * Handles session management, including flash messages and CSRF protection
+ * Handles session management, including authentication, flash messages and CSRF protection
  */
 class Session
 {
@@ -14,6 +14,13 @@ class Session
      * @var bool
      */
     private static $started = false;
+    
+    /**
+     * Session timeout in seconds (default: 8 hours)
+     *
+     * @var int
+     */
+    private static $sessionTimeout = 28800; // 8 hours
     
     /**
      * Start the session
@@ -260,5 +267,122 @@ class Session
         self::start();
         $_SESSION['csrf_token'] = self::generateToken();
         return $_SESSION['csrf_token'];
+    }
+    
+    /**
+     * Set the user as authenticated
+     *
+     * @param int $userId User ID
+     * @return void
+     */
+    public static function setAuthenticated($userId)
+    {
+        self::start();
+        
+        // Regenerate session ID for security
+        self::regenerate(true);
+        
+        // Set authentication data
+        $_SESSION['auth'] = [
+            'user_id' => $userId,
+            'authenticated' => true,
+            'last_activity' => time()
+        ];
+    }
+    
+    /**
+     * Check if the user is authenticated
+     *
+     * @return bool
+     */
+    public static function isAuthenticated()
+    {
+        self::start();
+        
+        // Check if auth data exists
+        if (!isset($_SESSION['auth']) || !isset($_SESSION['auth']['authenticated'])) {
+            return false;
+        }
+        
+        // Check if session has expired
+        if (self::isExpired()) {
+            return false;
+        }
+        
+        return $_SESSION['auth']['authenticated'] === true;
+    }
+    
+    /**
+     * Set user data in the session
+     *
+     * @param array $userData User data
+     * @return void
+     */
+    public static function setUserData($userData)
+    {
+        self::start();
+        
+        // Initialize auth data if not set
+        if (!isset($_SESSION['auth'])) {
+            $_SESSION['auth'] = [
+                'authenticated' => false,
+                'last_activity' => time()
+            ];
+        }
+        
+        // Set user data
+        $_SESSION['auth']['user_data'] = $userData;
+    }
+    
+    /**
+     * Get user data from the session
+     *
+     * @return array|null User data or null if not set
+     */
+    public static function getUserData()
+    {
+        self::start();
+        
+        if (!isset($_SESSION['auth']) || !isset($_SESSION['auth']['user_data'])) {
+            return null;
+        }
+        
+        return $_SESSION['auth']['user_data'];
+    }
+    
+    /**
+     * Refresh the session
+     *
+     * @return void
+     */
+    public static function refreshSession()
+    {
+        self::start();
+        
+        // Update last activity time
+        if (isset($_SESSION['auth'])) {
+            $_SESSION['auth']['last_activity'] = time();
+        }
+    }
+    
+    /**
+     * Check if the session has expired
+     *
+     * @return bool
+     */
+    public static function isExpired()
+    {
+        self::start();
+        
+        // Check if auth data exists
+        if (!isset($_SESSION['auth']) || !isset($_SESSION['auth']['last_activity'])) {
+            return true;
+        }
+        
+        // Check if session has expired
+        $lastActivity = $_SESSION['auth']['last_activity'];
+        $currentTime = time();
+        
+        return ($currentTime - $lastActivity) > self::$sessionTimeout;
     }
 }

@@ -114,7 +114,18 @@ class Image
     {
         foreach ([$this->uploadDir, $this->thumbsDir, $this->tempDir] as $dir) {
             if (!is_dir($dir)) {
-                mkdir($dir, 0775, true);
+                if (!mkdir($dir, 0775, true)) {
+                    error_log("Failed to create directory: $dir");
+                } else {
+                    error_log("Successfully created directory: $dir");
+                }
+            } else {
+                // Check if directory is writable
+                if (!is_writable($dir)) {
+                    error_log("Directory is not writable: $dir");
+                    // Try to make it writable
+                    chmod($dir, 0775);
+                }
             }
         }
     }
@@ -167,32 +178,76 @@ class Image
      */
     public function upload($file, $subdir = '')
     {
+        error_log("Starting image upload process for file: " . ($file['name'] ?? 'unknown'));
+        
+        // Check if file data is valid
+        if (!is_array($file) || empty($file)) {
+            error_log("Invalid file data provided to upload method");
+            return false;
+        }
+        
+        // Log file information
+        error_log("File info - name: " . ($file['name'] ?? 'N/A') . 
+                  ", type: " . ($file['type'] ?? 'N/A') . 
+                  ", size: " . ($file['size'] ?? 'N/A') . 
+                  ", error: " . ($file['error'] ?? 'N/A'));
+        
         // Validate the file
         if (!$this->validateFile($file)) {
+            error_log("File validation failed for: " . ($file['name'] ?? 'unknown'));
             return false;
         }
         
         // Generate a unique filename
         $filename = $this->generateFilename($file['name']);
+        error_log("Generated filename: $filename");
         
         // Set the upload path
         $uploadPath = $this->uploadDir;
         if ($subdir) {
             $uploadPath .= trim($subdir, '/') . '/';
             if (!is_dir($uploadPath)) {
-                mkdir($uploadPath, 0775, true);
+                if (!mkdir($uploadPath, 0775, true)) {
+                    error_log("Failed to create upload subdirectory: $uploadPath");
+                    return false;
+                }
+                error_log("Created upload subdirectory: $uploadPath");
+            }
+        }
+        
+        error_log("Upload path: $uploadPath");
+        
+        // Check if upload path is writable
+        if (!is_writable($uploadPath)) {
+            error_log("Upload directory is not writable: $uploadPath");
+            // Try to make it writable
+            chmod($uploadPath, 0775);
+            if (!is_writable($uploadPath)) {
+                error_log("Failed to make upload directory writable: $uploadPath");
+                return false;
             }
         }
         
         // Move the uploaded file
         $filePath = $uploadPath . $filename;
+        error_log("Moving uploaded file to: $filePath");
+        
         if (!move_uploaded_file($file['tmp_name'], $filePath)) {
+            error_log("Failed to move uploaded file from {$file['tmp_name']} to $filePath");
             return false;
         }
+        
+        error_log("Successfully moved uploaded file to: $filePath");
         
         // Process the image
         $imageInfo = $this->processImage($filePath, $filename, $subdir);
         
+        if (!$imageInfo) {
+            error_log("Failed to process image: $filePath");
+            return false;
+        }
+        
+        error_log("Image upload and processing completed successfully");
         return $imageInfo;
     }
     
@@ -206,27 +261,56 @@ class Image
     {
         // Check if file was uploaded
         if (!isset($file['tmp_name']) || empty($file['tmp_name'])) {
+            error_log("File validation failed: tmp_name is not set or empty");
             return false;
         }
         
         // Check for upload errors
         if ($file['error'] !== UPLOAD_ERR_OK) {
+            $errorMessages = [
+                UPLOAD_ERR_INI_SIZE => "The uploaded file exceeds the upload_max_filesize directive in php.ini",
+                UPLOAD_ERR_FORM_SIZE => "The uploaded file exceeds the MAX_FILE_SIZE directive in the HTML form",
+                UPLOAD_ERR_PARTIAL => "The uploaded file was only partially uploaded",
+                UPLOAD_ERR_NO_FILE => "No file was uploaded",
+                UPLOAD_ERR_NO_TMP_DIR => "Missing a temporary folder",
+                UPLOAD_ERR_CANT_WRITE => "Failed to write file to disk",
+                UPLOAD_ERR_EXTENSION => "A PHP extension stopped the file upload"
+            ];
+            
+            $errorMessage = $errorMessages[$file['error']] ?? "Unknown upload error";
+            error_log("File validation failed: Upload error {$file['error']} - $errorMessage");
+            return false;
+        }
+        
+        // Check if the file exists and is readable
+        if (!file_exists($file['tmp_name']) || !is_readable($file['tmp_name'])) {
+            error_log("File validation failed: Temporary file does not exist or is not readable: {$file['tmp_name']}");
             return false;
         }
         
         // Check file size
         if ($file['size'] > $this->maxFileSize) {
+            error_log("File validation failed: File size ({$file['size']} bytes) exceeds maximum allowed size ({$this->maxFileSize} bytes)");
             return false;
         }
         
         // Check file type
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $type = $finfo->file($file['tmp_name']);
-        
-        if (!in_array($type, $this->allowedTypes)) {
+        try {
+            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $type = $finfo->file($file['tmp_name']);
+            
+            error_log("File MIME type: $type");
+            
+            if (!in_array($type, $this->allowedTypes)) {
+                error_log("File validation failed: File type '$type' is not allowed. Allowed types: " . implode(', ', $this->allowedTypes));
+                return false;
+            }
+        } catch (\Exception $e) {
+            error_log("File validation failed: Error checking file type - " . $e->getMessage());
             return false;
         }
         
+        error_log("File validation passed for: " . ($file['name'] ?? 'unknown'));
         return true;
     }
     
