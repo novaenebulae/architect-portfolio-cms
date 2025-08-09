@@ -1,12 +1,10 @@
 <?php
 /**
  * Routes Configuration
- * 
- * This file defines all application routes and their associated controllers/actions.
  */
 
 return [
-    // Public routes
+    // Public routes (pour les visiteurs du site)
     'public' => [
         // Home page (masonry layout)
         '/' => [
@@ -14,22 +12,29 @@ return [
             'action' => 'index',
             'method' => 'GET',
         ],
-        
-        // Individual project page
+
+        // Serve uploaded files - CORRECTION: Capture tous les niveaux de chemin
+        '/data/uploads/{path:.+}' => [
+            'controller' => 'FileController',
+            'action' => 'serveUploadedFile',
+            'method' => 'GET',
+        ],
+
+        // Individual project page (affichage public)
         '/project/{id}' => [
             'controller' => 'ProjectController',
             'action' => 'show',
             'method' => 'GET',
         ],
-        
-        // Project gallery
+
+        // Project gallery (affichage public)
         '/project/{id}/gallery' => [
             'controller' => 'ProjectController',
             'action' => 'gallery',
             'method' => 'GET',
         ],
     ],
-    
+
     // Authentication routes
     'auth' => [
         // Login form
@@ -38,21 +43,21 @@ return [
             'action' => 'loginForm',
             'method' => 'GET',
         ],
-        
+
         // Process login
         'POST /auth/login' => [
             'controller' => 'AuthController',
             'action' => 'login',
             'method' => 'POST',
         ],
-        
+
         // Verify token
         '/auth/verify/{token}' => [
             'controller' => 'AuthController',
             'action' => 'verify',
             'method' => 'GET',
         ],
-        
+
         // Logout
         '/auth/logout' => [
             'controller' => 'AuthController',
@@ -60,8 +65,8 @@ return [
             'method' => 'GET',
         ],
     ],
-    
-    // Admin routes (all require authentication)
+
+    // Admin routes (interface d'administration - retourne du HTML)
     'admin' => [
         // Dashboard
         '/admin' => [
@@ -70,7 +75,7 @@ return [
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Projects management
         '/admin/projects' => [
             'controller' => 'AdminController',
@@ -78,7 +83,7 @@ return [
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Create project form
         '/admin/projects/create' => [
             'controller' => 'AdminController',
@@ -86,15 +91,15 @@ return [
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Process project creation
-        '/admin/projects/create' => [
+        'POST /admin/projects/create' => [
             'controller' => 'AdminController',
             'action' => 'createProject',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Edit project form
         '/admin/projects/{id}/edit' => [
             'controller' => 'AdminController',
@@ -102,23 +107,23 @@ return [
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Process project update
-        '/admin/projects/{id}/edit' => [
+        'POST /admin/projects/{id}/edit' => [
             'controller' => 'AdminController',
             'action' => 'updateProject',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
-        
-        // Delete project
-        '/admin/projects/{id}/delete' => [
+
+        // Delete project (form POST, pas AJAX)
+        'POST /admin/projects/{id}/delete' => [
             'controller' => 'AdminController',
             'action' => 'deleteProject',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Project gallery management
         '/admin/projects/{id}/gallery' => [
             'controller' => 'AdminController',
@@ -126,23 +131,23 @@ return [
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Upload image to project
-        '/admin/projects/{id}/gallery/upload' => [
+        'POST /admin/projects/{id}/gallery/upload' => [
             'controller' => 'AdminController',
             'action' => 'uploadImage',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Delete image from project
-        '/admin/projects/{id}/gallery/{imageId}/delete' => [
+        'POST /admin/projects/{id}/gallery/{imageId}/delete' => [
             'controller' => 'AdminController',
             'action' => 'deleteImage',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Layout organization
         '/admin/layout' => [
             'controller' => 'AdminController',
@@ -150,15 +155,15 @@ return [
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Save layout changes
-        '/admin/layout/save' => [
+        'POST /admin/layout/save' => [
             'controller' => 'AdminController',
             'action' => 'saveLayout',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Cabinet settings
         '/admin/settings/cabinet' => [
             'controller' => 'AdminController',
@@ -166,75 +171,156 @@ return [
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
-        
+
         // Save cabinet settings
-        '/admin/settings/cabinet' => [
+        'POST /admin/settings/cabinet' => [
             'controller' => 'AdminController',
             'action' => 'saveCabinetSettings',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
     ],
-    
-    // API routes (for AJAX requests)
+
+    // API routes (pour les requêtes AJAX - retourne du JSON)
     'api' => [
-        // Get projects
-        '/api/projects' => [
-            'controller' => 'ApiController',
-            'action' => 'getProjects',
+        // Projects API (REST)
+        'GET /api/projects' => [
+            'controller' => 'Api\\ProjectApiController',
+            'action' => 'index',
             'method' => 'GET',
             'middleware' => ['auth'],
         ],
-        
-        // Get single project
-        '/api/projects/{id}' => [
-            'controller' => 'ApiController',
-            'action' => 'getProject',
+
+        'GET /api/projects/{id}' => [
+            'controller' => 'Api\\ProjectApiController',
+            'action' => 'show',
             'method' => 'GET',
             'middleware' => ['auth'],
         ],
-        
-        // Create project
-        '/api/projects' => [
-            'controller' => 'ApiController',
-            'action' => 'createProject',
+
+        'POST /api/projects' => [
+            'controller' => 'Api\\ProjectApiController',
+            'action' => 'store',
             'method' => 'POST',
             'middleware' => ['auth'],
         ],
-        
-        // Update project
-        '/api/projects/{id}' => [
-            'controller' => 'ApiController',
-            'action' => 'updateProject',
+
+        'PUT /api/projects/{id}' => [
+            'controller' => 'Api\\ProjectApiController',
+            'action' => 'update',
             'method' => 'PUT',
             'middleware' => ['auth'],
         ],
-        
-        // Delete project
-        '/api/projects/{id}' => [
-            'controller' => 'ApiController',
-            'action' => 'deleteProject',
+
+        'DELETE /api/projects/{id}' => [
+            'controller' => 'Api\\ProjectApiController',
+            'action' => 'destroy',
             'method' => 'DELETE',
             'middleware' => ['auth'],
         ],
-        
-        // Get layout
-        '/api/layout' => [
-            'controller' => 'ApiController',
-            'action' => 'getLayout',
+
+        'POST /api/projects/{id}/duplicate' => [
+            'controller' => 'Api\\ProjectApiController',
+            'action' => 'duplicate',
+            'method' => 'POST',
+            'middleware' => ['auth'],
+        ],
+
+        // Layout API
+        'GET /api/layout' => [
+            'controller' => 'Api\\LayoutApiController',
+            'action' => 'index',
             'method' => 'GET',
             'middleware' => ['auth'],
         ],
-        
-        // Update layout
-        '/api/layout' => [
-            'controller' => 'ApiController',
-            'action' => 'updateLayout',
+
+        'POST /api/layout' => [
+            'controller' => 'Api\\LayoutApiController',
+            'action' => 'store',
+            'method' => 'POST',
+            'middleware' => ['auth'],
+        ],
+
+        'PUT /api/layout/{id}' => [
+            'controller' => 'Api\\LayoutApiController',
+            'action' => 'update',
             'method' => 'PUT',
             'middleware' => ['auth'],
         ],
+
+        'DELETE /api/layout/{id}' => [
+            'controller' => 'Api\\LayoutApiController',
+            'action' => 'destroy',
+            'method' => 'DELETE',
+            'middleware' => ['auth'],
+        ],
+
+        'POST /api/layout/reorder' => [
+            'controller' => 'Api\\LayoutApiController',
+            'action' => 'reorder',
+            'method' => 'POST',
+            'middleware' => ['auth'],
+        ],
+
+        // Cabinet API
+        'GET /api/cabinet' => [
+            'controller' => 'Api\\CabinetApiController',
+            'action' => 'show',
+            'method' => 'GET',
+            'middleware' => ['auth'],
+        ],
+
+        'PUT /api/cabinet' => [
+            'controller' => 'Api\\CabinetApiController',
+            'action' => 'update',
+            'method' => 'PUT',
+            'middleware' => ['auth'],
+        ],
+
+        // Image API
+        'POST /api/images/project/{id}' => [
+            'controller' => 'Api\\ImageApiController',
+            'action' => 'upload',
+            'method' => 'POST',
+            'middleware' => ['auth'],
+        ],
+
+        'GET /api/images/project/{id}' => [
+            'controller' => 'Api\\ImageApiController',
+            'action' => 'list',
+            'method' => 'GET',
+            'middleware' => ['auth'],
+        ],
+
+        'DELETE /api/images/{id}' => [
+            'controller' => 'Api\\ImageApiController',
+            'action' => 'delete',
+            'method' => 'DELETE',
+            'middleware' => ['auth'],
+        ],
+
+        'POST /api/images/project/{id}/reorder' => [
+            'controller' => 'Api\\ImageApiController',
+            'action' => 'reorder',
+            'method' => 'POST',
+            'middleware' => ['auth'],
+        ],
+
+        'POST /api/images/featured' => [
+            'controller' => 'Api\\ImageApiController',
+            'action' => 'setFeatured',
+            'method' => 'POST',
+            'middleware' => ['auth'],
+        ],
+
+        'GET /api/images/project/{id}/featured' => [
+            'controller' => 'Api\\ImageApiController',
+            'action' => 'getFeatured',
+            'method' => 'GET',
+            'middleware' => ['auth'],
+        ],
     ],
-    
+
     // Error routes
     'error' => [
         '404' => [

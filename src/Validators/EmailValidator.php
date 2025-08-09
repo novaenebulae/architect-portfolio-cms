@@ -1,5 +1,5 @@
 <?php
-namespace Utils;
+namespace Validators;
 
 /**
  * Email Validator

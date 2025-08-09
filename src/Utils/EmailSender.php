@@ -3,7 +3,7 @@ namespace Utils;
 
 use Core\Config;
 use Exception;
-use Utils\EmailValidator;
+use Validators\EmailValidator;
 
 /**
  * Email Sender

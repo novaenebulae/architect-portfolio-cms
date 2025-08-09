@@ -100,16 +100,25 @@ class Response
         510 => 'Not Extended',
         511 => 'Network Authentication Required',
     ];
-    
-    /**
-     * Constructor
-     */
-    public function __construct()
+
+    public function __construct($body = '', $statusCode = 200, $headers = [])
     {
-        $this->headers = [
-            'Content-Type' => $this->contentType . '; charset=UTF-8',
-        ];
+        $this->statusCode = $statusCode;
+        $this->body = $body;
+
+        // N'ajouter Content-Type par défaut QUE si pas déjà défini
+        if (empty($headers['Content-Type'])) {
+            $this->headers = [
+                'Content-Type' => 'text/html; charset=UTF-8',
+            ];
+        } else {
+            $this->headers = [];
+        }
+
+        // Ajouter les headers fournis
+        $this->setHeaders($headers);
     }
+
     
     /**
      * Set the HTTP status code
@@ -191,48 +200,55 @@ class Response
     {
         return $this->body;
     }
-    
-    /**
-     * Set the content type
-     *
-     * @param string $contentType Content type
-     * @return self
-     */
-    public function setContentType($contentType)
-    {
-        $this->contentType = $contentType;
-        $this->setHeader('Content-Type', $contentType . '; charset=UTF-8');
-        return $this;
-    }
+
     
     /**
      * Send the response
      *
      * @return void
      */
+// Dans Response.php, modifiez la méthode send()
     public function send()
     {
         // Send status code
         http_response_code($this->statusCode);
-        
+
         // Send headers
         foreach ($this->headers as $name => $value) {
             header("$name: $value");
         }
-        
-        // Send body
+
+        // Send body - CORRECTION pour les binaires
         if ($this->body !== null) {
             if (is_array($this->body) || is_object($this->body)) {
                 echo json_encode($this->body);
             } else {
+                // Pour les fichiers binaires, pas d'encodage supplémentaire
                 echo $this->body;
             }
         }
-        
-        // End the script
+
         exit;
     }
-    
+
+// Modifiez aussi setContentType pour éviter charset sur les images
+    public function setContentType($contentType)
+    {
+        $this->contentType = $contentType;
+
+        // N'ajouter charset que pour les types textuels
+        if (strpos($contentType, 'text/') === 0 ||
+            strpos($contentType, 'application/json') === 0 ||
+            strpos($contentType, 'application/xml') === 0) {
+            $this->setHeader('Content-Type', $contentType . '; charset=UTF-8');
+        } else {
+            // Pour les images, PDF, etc. : pas de charset
+            $this->setHeader('Content-Type', $contentType);
+        }
+
+        return $this;
+    }
+
     /**
      * Create a HTML response
      *

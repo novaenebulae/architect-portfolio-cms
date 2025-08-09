@@ -6,7 +6,7 @@ use Core\Controller;
 use Core\Request;
 use Core\Response;
 use Models\User;
-use Utils\EmailValidator;
+use Validators\EmailValidator;
 
 /**
  * Auth Controller

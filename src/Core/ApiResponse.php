@@ -3,7 +3,7 @@ namespace Core;
 
 /**
  * API Response
- * 
+ *
  * Standardizes JSON responses for API endpoints
  */
 class ApiResponse extends Response
@@ -20,33 +20,34 @@ class ApiResponse extends Response
         'errors' => [],
         'meta' => []
     ];
-    
+
     /**
      * Constructor
      *
-     * @param mixed $data Response data
+     * @param bool $success Success status
      * @param string $message Response message
+     * @param mixed $data Response data
+     * @param array $errors Response errors
      * @param int $statusCode HTTP status code
      */
-    public function __construct($data = null, $message = '', $statusCode = 200)
+    public function __construct($success = true, $message = '', $data = null, $errors = [], $statusCode = 200)
     {
         parent::__construct();
-        
+
         $this->setHeader('Content-Type', 'application/json');
         $this->setStatusCode($statusCode);
-        
-        if ($data !== null) {
-            $this->responseData['data'] = $data;
+
+        $this->responseData['success'] = $success;
+        $this->responseData['message'] = $message;
+        $this->responseData['data'] = $data;
+        $this->responseData['errors'] = $errors;
+
+        // Set success based on status code if not explicitly set
+        if ($success === null) {
+            $this->responseData['success'] = $this->isSuccessStatusCode($statusCode);
         }
-        
-        if ($message) {
-            $this->responseData['message'] = $message;
-        }
-        
-        // Set success based on status code
-        $this->responseData['success'] = $this->isSuccessStatusCode($statusCode);
     }
-    
+
     /**
      * Check if status code indicates success
      *
@@ -57,7 +58,7 @@ class ApiResponse extends Response
     {
         return $statusCode >= 200 && $statusCode < 300;
     }
-    
+
     /**
      * Set response data
      *
@@ -69,7 +70,7 @@ class ApiResponse extends Response
         $this->responseData['data'] = $data;
         return $this;
     }
-    
+
     /**
      * Set response message
      *
@@ -81,7 +82,7 @@ class ApiResponse extends Response
         $this->responseData['message'] = $message;
         return $this;
     }
-    
+
     /**
      * Set response errors
      *
@@ -93,7 +94,7 @@ class ApiResponse extends Response
         $this->responseData['errors'] = $errors;
         return $this;
     }
-    
+
     /**
      * Add a single error
      *
@@ -106,7 +107,7 @@ class ApiResponse extends Response
         $this->responseData['errors'][$field] = $message;
         return $this;
     }
-    
+
     /**
      * Set response metadata
      *
@@ -118,7 +119,7 @@ class ApiResponse extends Response
         $this->responseData['meta'] = $meta;
         return $this;
     }
-    
+
     /**
      * Add pagination metadata
      *
@@ -135,10 +136,10 @@ class ApiResponse extends Response
             'offset' => $offset,
             'pages' => ceil($total / max(1, $limit))
         ];
-        
+
         return $this;
     }
-    
+
     /**
      * Add filter metadata
      *
@@ -150,7 +151,7 @@ class ApiResponse extends Response
         $this->responseData['meta']['filters'] = $filters;
         return $this;
     }
-    
+
     /**
      * Send the response
      *
@@ -158,10 +159,11 @@ class ApiResponse extends Response
      */
     public function send()
     {
-        $this->setContent(json_encode($this->responseData));
+        // Utilise setBody() au lieu de setContent() car c'est la méthode de la classe Response
+        $this->setBody(json_encode($this->responseData, JSON_UNESCAPED_UNICODE));
         parent::send();
     }
-    
+
     /**
      * Create a success response
      *
@@ -172,9 +174,9 @@ class ApiResponse extends Response
      */
     public static function makeSuccess($data = null, $message = 'Operation successful', $statusCode = 200)
     {
-        return new self($data, $message, $statusCode);
+        return new self(true, $message, $data, [], $statusCode);
     }
-    
+
     /**
      * Create an error response
      *
@@ -185,16 +187,9 @@ class ApiResponse extends Response
      */
     public static function makeError($message = 'An error occurred', $errors = [], $statusCode = 400)
     {
-        $response = new self(null, $message, $statusCode);
-        $response->responseData['success'] = false;
-        
-        if (!empty($errors)) {
-            $response->setErrors($errors);
-        }
-        
-        return $response;
+        return new self(false, $message, null, $errors, $statusCode);
     }
-    
+
     /**
      * Create a validation error response
      *
@@ -206,7 +201,7 @@ class ApiResponse extends Response
     {
         return self::makeError($message, $errors, 422);
     }
-    
+
     /**
      * Create a not found response
      *
@@ -217,7 +212,7 @@ class ApiResponse extends Response
     {
         return self::makeError($message, [], 404);
     }
-    
+
     /**
      * Create an unauthorized response
      *
@@ -228,7 +223,7 @@ class ApiResponse extends Response
     {
         return self::makeError($message, [], 401);
     }
-    
+
     /**
      * Create a forbidden response
      *
@@ -239,7 +234,7 @@ class ApiResponse extends Response
     {
         return self::makeError($message, [], 403);
     }
-    
+
     /**
      * Create a server error response
      *
@@ -250,7 +245,7 @@ class ApiResponse extends Response
     {
         return self::makeError($message, [], 500);
     }
-    
+
     /**
      * Create a created response
      *
@@ -262,7 +257,7 @@ class ApiResponse extends Response
     {
         return self::makeSuccess($data, $message, 201);
     }
-    
+
     /**
      * Create a no content response
      *
@@ -270,8 +265,38 @@ class ApiResponse extends Response
      */
     public static function makeNoContent()
     {
-        $response = new self(null, '', 204);
+        $response = new self(true, '', null, [], 204);
         $response->responseData = null; // No content should have empty body
         return $response;
+    }
+
+    /**
+     * Get the response data
+     *
+     * @return array
+     */
+    public function getResponseData()
+    {
+        return $this->responseData;
+    }
+
+    /**
+     * Convert to JSON string
+     *
+     * @return string
+     */
+    public function toJson()
+    {
+        return json_encode($this->responseData, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT);
+    }
+
+    /**
+     * Convert to array
+     *
+     * @return array
+     */
+    public function toArray()
+    {
+        return $this->responseData;
     }
 }

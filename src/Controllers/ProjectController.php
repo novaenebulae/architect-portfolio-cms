@@ -6,6 +6,7 @@ use Core\Request;
 use Core\Response;
 use Models\Item;
 use Models\Layout;
+use Models\Image;
 
 /**
  * Project Controller
@@ -29,6 +30,13 @@ class ProjectController extends Controller
     protected $layoutModel;
     
     /**
+     * Image model
+     *
+     * @var Image
+     */
+    protected $imageModel;
+    
+    /**
      * Constructor
      */
     public function __construct()
@@ -38,6 +46,7 @@ class ProjectController extends Controller
         // Initialize models
         $this->itemModel = $this->model('Item');
         $this->layoutModel = $this->model('Layout');
+        $this->imageModel = $this->model('Image');
     }
     
     /**
@@ -65,6 +74,24 @@ class ProjectController extends Controller
         // Parse metadata if present
         if (isset($project['metadata']) && !empty($project['metadata'])) {
             $project = $this->itemModel->parseMetadata($project);
+        }
+        
+        // Fix cover image path if it's in the old format
+        if (!empty($project['coverimagepath'])) {
+            // Initialize Image model if not already done
+            if (!isset($this->imageModel)) {
+                $this->imageModel = $this->model('Image');
+            }
+            
+            // Check if the path is in the old format (doesn't match the new URL pattern)
+            if (strpos($project['coverimagepath'], '/data/uploads/') === 0) {
+                // Extract the filename and project ID from the path
+                $pathParts = explode('/', $project['coverimagepath']);
+                $filename = end($pathParts);
+                
+                // Generate the new URL using the Image model
+                $project['coverimagepath'] = $this->imageModel->getImageUrl($filename, $id . '/original');
+            }
         }
         
         // Get related projects
@@ -105,6 +132,24 @@ class ProjectController extends Controller
             $project = $this->itemModel->parseMetadata($project);
         }
         
+        // Fix cover image path if it's in the old format
+        if (!empty($project['coverimagepath'])) {
+            // Initialize Image model if not already done
+            if (!isset($this->imageModel)) {
+                $this->imageModel = $this->model('Image');
+            }
+            
+            // Check if the path is in the old format (doesn't match the new URL pattern)
+            if (strpos($project['coverimagepath'], '/data/uploads/') === 0) {
+                // Extract the filename and project ID from the path
+                $pathParts = explode('/', $project['coverimagepath']);
+                $filename = end($pathParts);
+                
+                // Generate the new URL using the Image model
+                $project['coverimagepath'] = $this->imageModel->getImageUrl($filename, $id . '/original');
+            }
+        }
+        
         // Get gallery images
         $images = $this->getGalleryImages($id);
         
@@ -136,7 +181,7 @@ class ProjectController extends Controller
         // Limit the number of related projects
         return array_slice($relatedProjects, 0, $limit);
     }
-    
+
     /**
      * Get gallery images for a project
      *
@@ -145,27 +190,82 @@ class ProjectController extends Controller
      */
     protected function getGalleryImages($projectId)
     {
-        // In a real implementation, this would fetch images from a database or directory
-        // For now, we'll return a placeholder array
-        
-        // Check if the project's uploads directory exists
-        $uploadsDir = APP_ROOT . '/data/uploads/projects/' . $projectId;
         $images = [];
-        
-        if (is_dir($uploadsDir)) {
-            // Get all image files in the directory
-            $files = glob($uploadsDir . '/*.{jpg,jpeg,png,gif,webp}', GLOB_BRACE);
-            
+
+        // Initialize Image model if not already done
+        if (!isset($this->imageModel)) {
+            $this->imageModel = $this->model('Image');
+        }
+
+        // Check the original folder for images (c'est là où sont stockées vos images)
+        $originalDir = APP_ROOT . '/data/uploads/projects/' . $projectId . '/original';
+
+        // Debug logging
+        error_log("=== Gallery Images Debug ===");
+        error_log("Project ID: " . $projectId);
+        error_log("Original directory: " . $originalDir);
+        error_log("Directory exists: " . (is_dir($originalDir) ? 'Yes' : 'No'));
+
+        if (is_dir($originalDir)) {
+            // Get all image files in the original directory
+            $files = glob($originalDir . '/*.{jpg,jpeg,png,gif,webp}', GLOB_BRACE);
+
+            error_log("Found " . count($files) . " files in original directory");
+            error_log("Files: " . implode(', ', array_map('basename', $files)));
+
             foreach ($files as $file) {
                 $filename = basename($file);
-                $images[] = [
+
+                // Use the Image model to generate URLs
+                $originalUrl = $this->imageModel->getImageUrl($filename, $projectId . '/original');
+                $mediumUrl = $this->imageModel->getImageUrl($filename, $projectId . '/medium');
+                $thumbUrl = $this->imageModel->getImageUrl($filename, $projectId . '/thumb');
+
+                // Check if WebP versions exist
+                $filenameWithoutExt = pathinfo($filename, PATHINFO_FILENAME);
+                $webpFilename = $filenameWithoutExt . '.webp';
+
+                $webpOriginalPath = APP_ROOT . '/data/uploads/projects/' . $projectId . '/original/' . $webpFilename;
+                $webpMediumPath = APP_ROOT . '/data/uploads/projects/' . $projectId . '/medium/' . $webpFilename;
+                $webpThumbPath = APP_ROOT . '/data/uploads/projects/' . $projectId . '/thumb/' . $webpFilename;
+
+                // Generate WebP URLs if the files exist
+                $webpOriginalUrl = file_exists($webpOriginalPath) ? $this->imageModel->getImageUrl($webpFilename, $projectId . '/original') : null;
+                $webpMediumUrl = file_exists($webpMediumPath) ? $this->imageModel->getImageUrl($webpFilename, $projectId . '/medium') : null;
+                $webpThumbUrl = file_exists($webpThumbPath) ? $this->imageModel->getImageUrl($webpFilename, $projectId . '/thumb') : null;
+
+                $imageData = [
+                    'id' => md5($filename . $projectId),
                     'filename' => $filename,
-                    'path' => '/data/uploads/projects/' . $projectId . '/' . $filename,
-                    'thumbnail' => '/data/uploads/thumbs/' . pathinfo($filename, PATHINFO_FILENAME) . '_small.' . pathinfo($filename, PATHINFO_EXTENSION)
+                    'path' => $originalUrl,
+                    'thumbnail' => $thumbUrl,
+                    'urls' => [
+                        'original' => $originalUrl,
+                        'medium' => $mediumUrl,
+                        'thumb' => $thumbUrl,
+                        'original_webp' => $webpOriginalUrl,
+                        'medium_webp' => $webpMediumUrl,
+                        'thumb_webp' => $webpThumbUrl
+                    ],
+                    'created_at' => date('Y-m-d H:i:s', filemtime($file)),
+                    'is_featured' => false,
+                    'description' => ''
                 ];
+
+                error_log("Generated image data for {$filename}:");
+                error_log("- Original URL: " . $originalUrl);
+                error_log("- Thumb URL: " . $thumbUrl);
+
+                $images[] = $imageData;
             }
+        } else {
+            error_log("Original directory does not exist: " . $originalDir);
         }
-        
+
+        error_log("Total images found: " . count($images));
+        error_log("=== End Gallery Images Debug ===");
+
         return $images;
     }
+
 }

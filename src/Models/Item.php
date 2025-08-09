@@ -56,7 +56,8 @@ class Item extends Model
         'immeuble',
         'renovation',
         'concours',
-        'urbanisme'
+        'urbanisme',
+        'event'
     ];
     
     /**
@@ -65,24 +66,58 @@ class Item extends Model
      * @param string|null $orderBy Order by clause
      * @param int|null $limit Limit
      * @param int|null $offset Offset
+     * @param bool $includeEvents Whether to include events
      * @return array Projects
      */
-    public function getProjects($orderBy = 'created_at DESC', $limit = null, $offset = null)
+    public function getProjects($orderBy = 'created_at DESC', $limit = null, $offset = null, $includeEvents = false)
     {
-        return $this->findBy('itemtype', 'project', $orderBy);
+        if ($includeEvents) {
+            // Get both projects and events
+            $sql = "SELECT * FROM {$this->table} WHERE itemtype IN ('project', 'event')";
+            
+            if ($orderBy) {
+                $sql .= " ORDER BY $orderBy";
+            }
+            
+            if ($limit) {
+                $sql .= " LIMIT $limit";
+                
+                if ($offset) {
+                    $sql .= " OFFSET $offset";
+                }
+            }
+            
+            return $this->db->fetchAll($sql);
+        } else {
+            // Get only projects
+            return $this->findBy('itemtype', 'project', $orderBy);
+        }
     }
     
     /**
-     * Get a project by ID
+     * Get events
      *
-     * @param int $id Project ID
-     * @return array|null Project data or null if not found
+     * @param string|null $orderBy Order by clause
+     * @param int|null $limit Limit
+     * @param int|null $offset Offset
+     * @return array Events
+     */
+    public function getEvents($orderBy = 'created_at DESC', $limit = null, $offset = null)
+    {
+        return $this->findBy('itemtype', 'event', $orderBy);
+    }
+    
+    /**
+     * Get a project or event by ID
+     *
+     * @param int $id Item ID
+     * @return array|null Item data or null if not found
      */
     public function getProject($id)
     {
         $project = $this->find($id);
         
-        if ($project && $project['itemtype'] === 'project') {
+        if ($project && ($project['itemtype'] === 'project' || $project['itemtype'] === 'event')) {
             return $project;
         }
         
@@ -97,22 +132,25 @@ class Item extends Model
      */
     public function createProject(array $data)
     {
-        $data['itemtype'] = 'project';
+        // Only set default itemtype if not provided
+        if (!isset($data['itemtype']) || empty($data['itemtype'])) {
+            $data['itemtype'] = 'project';
+        }
         return $this->create($data);
     }
     
     /**
-     * Update a project
+     * Update a project or event
      *
-     * @param int $id Project ID
-     * @param array $data Project data
+     * @param int $id Item ID
+     * @param array $data Item data
      * @return int|false Number of affected rows or false on failure
      */
     public function updateProject($id, array $data)
     {
         $project = $this->find($id);
         
-        if (!$project || $project['itemtype'] !== 'project') {
+        if (!$project || ($project['itemtype'] !== 'project' && $project['itemtype'] !== 'event')) {
             return false;
         }
         
@@ -120,16 +158,16 @@ class Item extends Model
     }
     
     /**
-     * Delete a project
+     * Delete a project or event
      *
-     * @param int $id Project ID
+     * @param int $id Item ID
      * @return int|false Number of affected rows or false on failure
      */
     public function deleteProject($id)
     {
         $project = $this->find($id);
         
-        if (!$project || $project['itemtype'] !== 'project') {
+        if (!$project || ($project['itemtype'] !== 'project' && $project['itemtype'] !== 'event')) {
             return false;
         }
         

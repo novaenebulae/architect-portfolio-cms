@@ -16,56 +16,71 @@
             <p>You haven't created any projects yet. Click the "New Project" button to get started.</p>
         </div>
     <?php else: ?>
-        <div class="table-responsive">
-            <table class="table table-striped table-hover">
-                <thead>
+        <!-- Dans src/Views/admin/projects/index.php -->
+        <table class="table table-striped">
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Cover Image</th>
+                <th>Title</th>
+                <th>Subtitle</th>
+                <th>Created</th>
+                <th>Updated</th>
+                <th>Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <?php if (empty($projects)): ?>
+                <tr>
+                    <td colspan="7" class="text-center text-muted">
+                        You haven't created any projects yet. Click the "New Project" button to get started.
+                    </td>
+                </tr>
+            <?php else: ?>
+                <?php foreach ($projects as $project): ?>
                     <tr>
-                        <th>#</th>
-                        <th>Cover Image</th>
-                        <th>Title</th>
-                        <th>Subtitle</th>
-                        <th>Created</th>
-                        <th>Updated</th>
-                        <th>Actions</th>
+                        <td><?= $this->escape($project['id']) ?></td>
+                        <td>
+                            <?php if (!empty($project['featured_image'])): ?>
+                                <img src="<?= $project['featured_image']['urls']['thumb'] ?>"
+                                     alt="<?= $this->escape($project['title']) ?>"
+                                     class="img-thumbnail"
+                                     style="width: 80px; height: 80px; object-fit: cover;">
+                            <?php elseif (!empty($project['coverimagepath'])): ?>
+                                <img src="<?= $project['coverimagepath'] ?>"
+                                     alt="<?= $this->escape($project['title']) ?>"
+                                     class="img-thumbnail"
+                                     style="width: 80px; height: 80px; object-fit: cover;">
+                            <?php else: ?>
+                                <div class="text-muted small">No Image</div>
+                            <?php endif; ?>
+                        </td>
+                        <td><?= $this->escape($project['title']) ?></td>
+                        <td><?= $this->escape($project['subtitle'] ?? '') ?></td>
+                        <td><?= $this->escape(date('Y-m-d', strtotime($project['created_at']))) ?></td>
+                        <td><?= $this->escape(date('Y-m-d', strtotime($project['updated_at'] ?? $project['created_at']))) ?></td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="/admin/projects/<?= $project['id'] ?>/edit"
+                                   class="btn btn-sm btn-outline-primary">Edit</a>
+                                <a href="/admin/projects/<?= $project['id'] ?>/gallery"
+                                   class="btn btn-sm btn-outline-secondary">Gallery</a>
+
+                                <!-- CORRECTION CSRF: Ajouter le token CSRF -->
+                                <form method="POST"
+                                      action="/admin/projects/<?= $project['id'] ?>/delete"
+                                      style="display: inline;"
+                                      onsubmit="return confirm('Are you sure you want to delete this project?')">
+                                    <?= $this->csrf() ?>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </div>
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    <?php foreach ($projects as $project): ?>
-                        <tr>
-                            <td><?= $this->escape($project['id']) ?></td>
-                            <td>
-                                <?php if (!empty($project['coverimagepath'])): ?>
-                                    <img src="<?= $this->escape($project['coverimagepath']) ?>" alt="Cover" class="img-thumbnail" style="max-width: 100px; max-height: 60px;">
-                                <?php else: ?>
-                                    <span class="badge bg-secondary">No Image</span>
-                                <?php endif; ?>
-                            </td>
-                            <td><?= $this->escape($project['title']) ?></td>
-                            <td><?= $this->escape($project['subtitle'] ?? '') ?></td>
-                            <td><?= $this->escape(date('Y-m-d', strtotime($project['created_at']))) ?></td>
-                            <td><?= $this->escape(date('Y-m-d', strtotime($project['updated_at'] ?? $project['created_at']))) ?></td>
-                            <td>
-                                <div class="btn-group btn-group-sm">
-                                    <a href="/admin/projects/<?= $project['id'] ?>/edit" class="btn btn-outline-primary" title="Edit">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    <a href="/admin/projects/<?= $project['id'] ?>/gallery" class="btn btn-outline-info" title="Gallery">
-                                        <i class="fas fa-images"></i>
-                                    </a>
-                                    <a href="/project/<?= $project['id'] ?>" target="_blank" class="btn btn-outline-success" title="View">
-                                        <i class="fas fa-eye"></i>
-                                    </a>
-                                    <button type="button" class="btn btn-outline-danger" title="Delete" 
-                                            onclick="confirmDelete(<?= $project['id'] ?>, '<?= addslashes($project['title']) ?>')">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
-                    <?php endforeach; ?>
-                </tbody>
-            </table>
-        </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+            </tbody>
+        </table>
 
         <!-- Delete Confirmation Modal -->
         <div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">

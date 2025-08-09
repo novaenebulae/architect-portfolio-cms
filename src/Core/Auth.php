@@ -1,11 +1,10 @@
 <?php
 namespace Core;
 
-use Models\User;
-use Core\Session;
 use Exception;
-use Utils\EmailValidator;
+use Models\User;
 use Utils\EmailSender;
+use Validators\EmailValidator;
 
 /**
  * Authentication Service

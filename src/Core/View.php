@@ -261,13 +261,10 @@ class View
     public function asset($path)
     {
         global $config;
-        
         $baseUrl = $config['app']['url'] ?? '';
-        
         // Remove leading slash if present
         $path = ltrim($path, '/');
-        
-        return "$baseUrl/assets/$path";
+        return "$baseUrl/public/$path";  // ← Changé de /assets/ vers /public/
     }
     
     /**

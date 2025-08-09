@@ -33,8 +33,40 @@
             <?php foreach ($images as $image): ?>
                 <div class="col-sm-6 col-md-4 col-lg-3 mb-4">
                     <div class="gallery-item">
-                        <a href="#" data-bs-toggle="modal" data-bs-target="#imageModal" data-image="<?= $this->escape($image['path']) ?>" data-title="<?= $this->escape($project['title']) ?>">
-                            <img src="<?= $this->escape($image['thumbnail'] ?? $image['path']) ?>" class="img-fluid rounded" alt="<?= $this->escape($project['title']) ?>">
+                        <a href="#" data-bs-toggle="modal" data-bs-target="#imageModal"
+                           data-image="<?= $this->escape($image['path']) ?>"
+                           data-title="<?= $this->escape($project['title']) ?>">
+                            <!-- Use thumbnail if available, otherwise use main image -->
+                            <?php 
+                            // Remove leading slash for file_exists check
+                            $thumbnailPath = ltrim($image['thumbnail'], '/');
+                            $displayImage = file_exists(APP_ROOT . '/' . $thumbnailPath) ? $image['thumbnail'] : $image['path'];
+                            $webpImage = null;
+                            
+                            // Check if we have a WebP version of the image
+                            if (isset($image['urls']['thumb_webp']) && $image['urls']['thumb_webp']) {
+                                $webpThumbPath = ltrim($image['urls']['thumb_webp'], '/');
+                                if (file_exists(APP_ROOT . '/' . $webpThumbPath)) {
+                                    $webpImage = $image['urls']['thumb_webp'];
+                                }
+                            } elseif (isset($image['urls']['medium_webp']) && $image['urls']['medium_webp']) {
+                                $webpMediumPath = ltrim($image['urls']['medium_webp'], '/');
+                                if (file_exists(APP_ROOT . '/' . $webpMediumPath)) {
+                                    $webpImage = $image['urls']['medium_webp'];
+                                }
+                            }
+                            
+                            if ($webpImage) {
+                                // Use picture element with WebP support
+                                echo '<picture>';
+                                echo '<source srcset="' . $this->escape($webpImage) . '" type="image/webp">';
+                                echo '<img src="' . $this->escape($displayImage) . '" class="img-fluid rounded" alt="' . $this->escape($project['title']) . '" onerror="this.onerror=null; this.src=\'' . $this->escape($image['path']) . '\';">';
+                                echo '</picture>';
+                            } else {
+                                // Fallback to regular img tag
+                                echo '<img src="' . $this->escape($displayImage) . '" class="img-fluid rounded" alt="' . $this->escape($project['title']) . '" onerror="this.onerror=null; this.src=\'' . $this->escape($image['path']) . '\';">';
+                            }
+                            ?>
                         </a>
                     </div>
                 </div>
@@ -69,11 +101,11 @@
         transition: transform 0.3s ease;
         cursor: pointer;
     }
-    
+
     .gallery-item:hover {
         transform: scale(1.05);
     }
-    
+
     .gallery-item img {
         width: 100%;
         height: 200px;
@@ -90,12 +122,16 @@
                 const button = event.relatedTarget;
                 const imagePath = button.getAttribute('data-image');
                 const imageTitle = button.getAttribute('data-title');
-                
+
                 const modalImage = document.getElementById('modalImage');
                 const modalTitle = document.getElementById('imageModalLabel');
-                
-                modalImage.src = imagePath;
-                modalTitle.textContent = imageTitle;
+
+                if (modalImage && imagePath) {
+                    modalImage.src = imagePath;
+                }
+                if (modalTitle && imageTitle) {
+                    modalTitle.textContent = imageTitle;
+                }
             });
         }
     });
