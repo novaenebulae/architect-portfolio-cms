@@ -347,9 +347,10 @@ class AdminLayoutController extends Controller
      * @param int $id Layout ID
      * @return Response
      */
-    public function removeItem(Request $request, $id)
+    public function removeItem(Request $request)
     {
         try {
+            $id = $request->query('id');
             $layoutId = (int)$id;
             
             $result = $this->layoutModel->deleteLayoutEntry($layoutId);

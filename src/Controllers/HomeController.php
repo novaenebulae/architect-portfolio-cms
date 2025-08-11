@@ -6,6 +6,7 @@ use Core\Request;
 use Core\Response;
 use Exception;
 use Models\Image;
+use Models\Item;
 
 /**
  * Home Controller
@@ -20,7 +21,6 @@ class HomeController extends Controller
      * @param Request $request Request object
      * @return Response
      */
-// Dans src/Controllers/HomeController.php - Méthode index
     public function index(Request $request)
     {
         try {
@@ -33,7 +33,7 @@ class HomeController extends Controller
                 $imageModel = new Image($this->db);
 
                 // Get projects
-                $projects = $itemModel->findBy('itemtype', 'project', 'created_at DESC');
+                $projects = $itemModel->getProjects();
 
                 // CORRECTION: Add featured/cover images to each project
                 foreach ($projects as &$project) {
