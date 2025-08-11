@@ -134,6 +134,8 @@ class AdminProjectController extends Controller
     public function createProjectForm(Request $request)
     {
         $view = new View();
+        // Initialiser des variables vides pour la galerie
+        $view->set('images', []); // Galerie vide pour la création
         return (new Response())->html($view->render('admin/projects/form', 'admin'));
     }
 
@@ -183,6 +185,9 @@ class AdminProjectController extends Controller
 
         error_log("Project data: " . json_encode($projectData));
 
+        // Commencer une transaction pour la création complète
+        $this->db->beginTransaction();
+
         try {
             // Create the project
             $projectId = $this->itemModel->createProject($projectData);
@@ -203,21 +208,160 @@ class AdminProjectController extends Controller
 
             error_log("Project verification successful: " . json_encode($createdProject));
 
-            // Success message
-            $this->flash('success', 'Project created successfully');
+            // Traiter les images si elles sont présentes
+            $uploadedImages = [];
+            if (!empty($_FILES['project_images']) && !empty($_FILES['project_images']['name'][0])) {
+                error_log("Images trouvées dans la création du projet");
 
-            // Redirect to the projects list instead of create form
-            error_log("Redirecting to /admin/projects");
-            header('Location: /admin/projects');
+                $uploadedImages = $this->processProjectImages($_FILES['project_images'], $projectId);
+                if (!empty($uploadedImages)) {
+                    error_log("Images traitées avec succès: " . count($uploadedImages) . " images");
+                }
+            }
+
+            // Commit de la transaction - tout s'est bien passé
+            $this->db->commit();
+
+            // Message de succès
+            if (!empty($uploadedImages)) {
+                $this->flash('success', 'Project created successfully with ' . count($uploadedImages) . ' images');
+            } else {
+                $this->flash('success', 'Project created successfully');
+            }
+
+            // Rediriger vers l'édition du projet pour permettre l'ajout d'images si nécessaire
+            error_log("Redirecting to /admin/projects/{$projectId}/edit");
+            header("Location: /admin/projects/{$projectId}/edit");
             exit;
 
         } catch (Exception $e) {
+            // Rollback en cas d'erreur
+            $this->db->rollback();
             error_log("AdminProjectController: Project creation failed: " . $e->getMessage());
             error_log("Stack trace: " . $e->getTraceAsString());
             $this->flash('error', 'Failed to create project: ' . $e->getMessage());
             header('Location: /admin/projects/create');
             exit;
         }
+    }
+
+    /**
+     * Process images during project creation
+     *
+     * @param array $files Files from $_FILES['project_images']
+     * @param int $projectId Project ID
+     * @return array Array of processed image results
+     */
+    protected function processProjectImages($files, $projectId)
+    {
+        $uploadedImages = [];
+
+        try {
+            // Restructurer les fichiers comme dans FileController
+            $restructuredFiles = $this->restructureFilesForProjectCreation($files);
+
+            if (empty($restructuredFiles)) {
+                return $uploadedImages;
+            }
+
+            // Limiter à 5 fichiers
+            if (count($restructuredFiles) > 5) {
+                $restructuredFiles = array_slice($restructuredFiles, 0, 5);
+                error_log("Limitation à 5 images lors de la création du projet");
+            }
+
+            $fileUpload = new FileUpload();
+            $imageProcessor = new ImageProcessor($fileUpload);
+
+            foreach ($restructuredFiles as $index => $file) {
+                // Valider le fichier
+                if (!$fileUpload->validateImageFile($file)) {
+                    error_log("Validation échouée pour: " . $file['name']);
+                    continue;
+                }
+
+                // Uploader le fichier
+                $uploadResult = $fileUpload->upload($file, $projectId);
+                if (!$uploadResult) {
+                    error_log("Upload échoué pour: " . $file['name']);
+                    continue;
+                }
+
+                // Traiter l'image
+                $processResult = $imageProcessor->generateSizes(
+                    $uploadResult['path'],
+                    $projectId,
+                    $uploadResult['filename']
+                );
+
+                if (!$processResult) {
+                    // Nettoyer le fichier original en cas d'échec du traitement
+                    if (file_exists($uploadResult['path'])) {
+                        unlink($uploadResult['path']);
+                    }
+                    error_log("Traitement de l'image échoué pour: " . $uploadResult['filename']);
+                    continue;
+                }
+
+                // Sauvegarder en base de données
+                // La première image est marquée comme featured
+                $isFeatured = ($index === 0);
+
+                $imageId = $this->imageModel->saveImageRecord(
+                    $projectId,
+                    $uploadResult['filename'],
+                    $file['name'],
+                    $index, // sort_order
+                    $isFeatured
+                );
+
+                if ($imageId) {
+                    $uploadedImages[] = [
+                        'id' => $imageId,
+                        'filename' => $uploadResult['filename'],
+                        'original_name' => $file['name'],
+                        'is_featured' => $isFeatured
+                    ];
+
+                    error_log("Image traitée avec succès: " . $uploadResult['filename'] . ($isFeatured ? ' (featured)' : ''));
+                }
+            }
+
+        } catch (Exception $e) {
+            error_log("Erreur lors du traitement des images de création: " . $e->getMessage());
+        }
+
+        return $uploadedImages;
+    }
+
+    /**
+     * Restructure files array for project creation
+     *
+     * @param array $files Files array from $_FILES
+     * @return array Restructured files array
+     */
+    protected function restructureFilesForProjectCreation($files)
+    {
+        $result = [];
+
+        if (isset($files['name']) && is_array($files['name'])) {
+            for ($i = 0; $i < count($files['name']); $i++) {
+                // Ignorer les fichiers vides
+                if (empty($files['name'][$i]) || $files['error'][$i] !== UPLOAD_ERR_OK) {
+                    continue;
+                }
+
+                $result[] = [
+                    'name' => $files['name'][$i],
+                    'type' => $files['type'][$i],
+                    'tmp_name' => $files['tmp_name'][$i],
+                    'error' => $files['error'][$i],
+                    'size' => $files['size'][$i],
+                ];
+            }
+        }
+
+        return $result;
     }
 
     /**

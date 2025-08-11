@@ -15,17 +15,6 @@
         </div>
     </div>
 
-    <?php if ($this->hasFlash('error')): ?>
-        <div class="alert alert-danger">
-            <?= $this->escape($this->flash('error')) ?>
-        </div>
-    <?php endif; ?>
-
-    <?php if ($this->hasFlash('success')): ?>
-        <div class="alert alert-success">
-            <?= $this->escape($this->flash('success')) ?>
-        </div>
-    <?php endif; ?>
 
     <?php if (isset($project) && empty($project)): ?>
         <div class="alert alert-warning">
@@ -49,7 +38,7 @@
                             $formAction = "/admin/projects/create";
                         }
                         ?>
-                        <form action="<?= $formAction ?>" method="POST">
+                        <form action="<?= $formAction ?>" method="POST" enctype="multipart/form-data">
                             <?= $this->csrf() ?>
 
                             <div class="mb-3">
@@ -95,6 +84,18 @@
                                 <textarea class="form-control" id="metadata" name="metadata" rows="4" placeholder='<?= !$isEdit ? '{"client": "Example Client", "area": "1200 m²", "budget": "1.5M €"}' : '' ?>'><?= $isEdit ? $this->escape($project['metadata'] ?? '') : '' ?></textarea>
                                 <div class="form-text">Enter additional project details in JSON format.</div>
                             </div>
+
+                            <!-- Section d'upload d'images (pour la création uniquement) -->
+                            <?php if (!$isEdit): ?>
+                                <div class="mb-3">
+                                    <label for="project_images" class="form-label">Project Images (Optional)</label>
+                                    <input type="file" class="form-control" id="project_images" name="project_images[]" multiple accept="image/*">
+                                    <div class="form-text">
+                                        Select images for your project (JPEG, PNG, GIF, WebP). The first image will be set as featured automatically.
+                                        You can also add images later after creating the project.
+                                    </div>
+                                </div>
+                            <?php endif; ?>
 
                             <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                                 <?php if ($isEdit): ?>
