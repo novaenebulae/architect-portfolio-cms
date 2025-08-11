@@ -19,10 +19,10 @@
         <table class="table table-striped">
             <thead>
             <tr>
-                <th>ID</th>
                 <th>Cover Image</th>
                 <th>Title</th>
                 <th>Subtitle</th>
+                <th>Type</th>
                 <th>Created</th>
                 <th>Updated</th>
                 <th>Actions</th>
@@ -31,15 +31,9 @@
             <tbody>
             <?php foreach ($projects as $project): ?>
                 <tr>
-                    <td><?= $this->escape($project['id']) ?></td>
                     <td>
                         <?php if (!empty($project['featured_image']) && isset($project['featured_image']['urls'])): ?>
                             <img src="<?= $this->escape($project['featured_image']['urls']['thumb']) ?>"
-                                 alt="<?= $this->escape($project['title']) ?>"
-                                 class="img-thumbnail"
-                                 style="width: 80px; height: 80px; object-fit: cover;">
-                        <?php elseif (!empty($project['coverimagepath'])): ?>
-                            <img src="<?= $this->escape($project['coverimagepath']) ?>"
                                  alt="<?= $this->escape($project['title']) ?>"
                                  class="img-thumbnail"
                                  style="width: 80px; height: 80px; object-fit: cover;">
@@ -49,6 +43,7 @@
                     </td>
                     <td><?= $this->escape($project['title']) ?></td>
                     <td><?= $this->escape($project['subtitle'] ?? '') ?></td>
+                    <td><?= $this->escape($project['itemtype']) ?></td>
                     <td><?= $this->escape(date('Y-m-d', strtotime($project['created_at']))) ?></td>
                     <td><?= $this->escape(date('Y-m-d', strtotime($project['updated_at'] ?? $project['created_at']))) ?></td>
                     <td>

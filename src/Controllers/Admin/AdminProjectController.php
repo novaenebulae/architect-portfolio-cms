@@ -583,10 +583,21 @@ class AdminProjectController extends Controller
                 $fileUpload->cleanupEmptyDirectories($id);
             }
 
-            // Delete all layout entries for this project
+            // Delete all layout entries for this project (where project is the item)
             $layoutEntries = $this->layoutModel->getLayoutForItem($id);
             foreach ($layoutEntries as $layoutEntry) {
                 $this->layoutModel->deleteLayoutEntry($layoutEntry['id']);
+            }
+            
+            // Delete all text tiles that are on this project's layout page
+            $projectLayoutItems = $this->layoutModel->getForPage($id);
+            foreach ($projectLayoutItems as $layoutItem) {
+                if ($layoutItem['itemtype'] === 'text' && $layoutItem['itemid']) {
+                    // Delete the text item from the item table
+                    $this->itemModel->delete($layoutItem['itemid']);
+                    // Delete the layout entry
+                    $this->layoutModel->deleteLayoutEntry($layoutItem['id']);
+                }
             }
 
             // Delete the project from database

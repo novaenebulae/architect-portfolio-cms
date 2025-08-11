@@ -106,7 +106,7 @@ class AdminController extends Controller
         $projectsCount = $this->itemModel->count('itemtype != ?', ['text']);
 
         // Get layout items count
-        $layoutCount = $this->layoutModel->count();
+        $layoutCount = $this->layoutModel->count('itemtype != ?', ['image']);
         
         // Get recent projects
         $recentProjects = $this->itemModel->getProjects('created_at DESC', 5);

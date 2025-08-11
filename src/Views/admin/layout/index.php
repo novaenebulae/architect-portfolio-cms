@@ -23,14 +23,14 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-6">
-                            <a href="/admin/layout?page=home" 
+                            <a href="/admin/layout?page=home"
                                class="btn btn-<?= ($currentPage ?? '') === 'home' ? 'primary' : 'outline-primary' ?> w-100 mb-2">
                                 <i class="fas fa-home"></i> Home Page
                             </a>
                         </div>
                         <div class="col-md-6">
                             <div class="dropdown">
-                                <button class="btn btn-<?= ($currentPage ?? '') === 'project' ? 'primary' : 'outline-primary' ?> dropdown-toggle w-100" 
+                                <button class="btn btn-<?= ($currentPage ?? '') === 'project' ? 'primary' : 'outline-primary' ?> dropdown-toggle w-100"
                                         type="button" id="projectsDropdown" data-bs-toggle="dropdown">
                                     <i class="fas fa-project-diagram"></i> Projects
                                 </button>
@@ -38,7 +38,7 @@
                                     <?php if (!empty($projects)): ?>
                                         <?php foreach ($projects as $project): ?>
                                             <li>
-                                                <a class="dropdown-item <?= ($currentProjectId ?? 0) == $project['id'] ? 'active' : '' ?>" 
+                                                <a class="dropdown-item <?= ($currentProjectId ?? 0) == $project['id'] ? 'active' : '' ?>"
                                                    href="/admin/layout?page=project&id=<?= $project['id'] ?>">
                                                     <?= $this->escape($project['title']) ?>
                                                 </a>
@@ -106,10 +106,10 @@
                     <?php else: ?>
                         <div id="layoutGrid" class="masonry-grid" data-parent-id="<?= $currentProjectId ?? 0 ?>">
                             <?php foreach ($layoutItems as $item): ?>
-                                <div class="grid-item tile tile-<?= $this->escape($item['itemtype']) ?>" 
-                                     data-layout-id="<?= $item['id'] ?>" 
+                                <div class="grid-item tile tile-<?= $this->escape($item['itemtype']) ?>"
+                                     data-layout-id="<?= $item['id'] ?>"
                                      data-item-type="<?= $this->escape($item['itemtype']) ?>">
-                                     
+
                                     <!-- Tile Header -->
                                     <div class="tile-header">
                                         <div class="tile-type-badge">
@@ -118,29 +118,27 @@
                                         </div>
                                         <div class="tile-actions">
                                             <?php if ($item['itemtype'] === 'text'): ?>
-                                                <button type="button" class="btn btn-sm btn-outline-primary edit-text" 
-                                                        data-layout-id="<?= $item['id'] ?>" 
+                                                <button type="button" class="btn btn-sm btn-outline-primary edit-text"
+                                                        data-layout-id="<?= $item['id'] ?>"
                                                         data-item-id="<?= $item['itemid'] ?>"
                                                         title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </button>
-                                            <?php elseif ($item['itemtype'] === 'project'): ?>
-                                                <button type="button" class="btn btn-sm btn-outline-info edit-layout" 
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-item"
+                                                        data-layout-id="<?= $item['id'] ?>"
+                                                        title="Remove">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            <?php elseif ($item['itemtype'] !== 'image'): ?>: ?>
+                                                <button type="button" class="btn btn-sm btn-outline-info edit-layout"
                                                         data-project-id="<?= $item['itemid'] ?>"
                                                         title="Edit Layout">
                                                     <i class="fas fa-th-large"></i>
                                                 </button>
-                                                <button type="button" class="btn btn-sm btn-outline-secondary edit-info" 
+                                                <button type="button" class="btn btn-sm btn-outline-secondary edit-info"
                                                         data-project-id="<?= $item['itemid'] ?>"
                                                         title="Edit Info">
                                                     <i class="fas fa-edit"></i>
-                                                </button>
-                                            <?php endif; ?>
-                                            <?php if ($item['itemtype'] === 'text'): ?>
-                                                <button type="button" class="btn btn-sm btn-outline-danger remove-item" 
-                                                        data-layout-id="<?= $item['id'] ?>"
-                                                        title="Remove">
-                                                    <i class="fas fa-trash"></i>
                                                 </button>
                                             <?php endif; ?>
                                             <span class="drag-handle" title="Drag to reorder">
@@ -161,11 +159,10 @@
                                                 <?php if (strlen(strip_tags($item['content'] ?? '')) > 150): ?>...<?php endif; ?>
                                             </div>
                                         <?php elseif ($item['itemtype'] === 'image'): ?>
-                                            <h6 class="tile-title"><?= $this->escape($item['title'] ?? 'Untitled Image') ?></h6>
                                             <?php if (!empty($item['image_urls'])): ?>
                                                 <div class="tile-image-single">
-                                                    <img src="<?= $this->escape($item['image_urls']['medium']) ?>" 
-                                                         alt="<?= $this->escape($item['title']) ?>" 
+                                                    <img src="<?= $this->escape($item['image_urls']['medium']) ?>"
+                                                         alt="<?= $this->escape($item['title']) ?>"
                                                          class="img-fluid">
                                                 </div>
                                             <?php endif; ?>
@@ -182,45 +179,19 @@
                                             <?php if (!empty($item['subtitle'])): ?>
                                                 <p class="tile-subtitle text-muted"><?= $this->escape($item['subtitle']) ?></p>
                                             <?php endif; ?>
-                                            
+
                                             <!-- Project Featured Image -->
                                             <?php if (!empty($item['featured_image'])): ?>
                                                 <div class="tile-image">
-                                                    <img src="<?= $this->escape($item['featured_image']['urls']['medium']) ?>" 
-                                                         alt="<?= $this->escape($item['title']) ?>" 
-                                                         class="img-fluid">
-                                                </div>
-                                            <?php elseif (!empty($item['images'])): ?>
-                                                <!-- Fallback for legacy project layouts with multiple images -->
-                                                <div class="tile-images-gallery">
-                                                    <?php foreach (array_slice($item['images'], 0, 3) as $index => $image): ?>
-                                                        <div class="tile-gallery-image <?= $index === 0 ? 'main-image' : 'thumb-image' ?>">
-                                                            <img src="<?= $this->escape($image['urls']['medium']) ?>" 
-                                                                 alt="<?= $this->escape($item['title']) ?> - Image <?= $index + 1 ?>" 
-                                                                 class="img-fluid">
-                                                        </div>
-                                                    <?php endforeach; ?>
-                                                    <?php if (count($item['images']) > 3): ?>
-                                                        <div class="more-images-indicator">
-                                                            <small class="text-muted">+<?= count($item['images']) - 3 ?> more</small>
-                                                        </div>
-                                                    <?php endif; ?>
-                                                </div>
-                                            <?php elseif (!empty($item['coverimagepath'])): ?>
-                                                <div class="tile-image">
-                                                    <img src="<?= $this->escape($item['coverimagepath']) ?>" 
-                                                         alt="<?= $this->escape($item['title']) ?>" 
+                                                    <img src="<?= $this->escape($item['featured_image']['urls']['medium']) ?>"
+                                                         alt="<?= $this->escape($item['title']) ?>"
                                                          class="img-fluid">
                                                 </div>
                                             <?php endif; ?>
-                                            
                                             <div class="tile-project-info">
-                                                <small class="text-muted">Project tile • 
-                                                <?php if (!empty($item['featured_image'])): ?>
-                                                    Featured image preview
-                                                <?php else: ?>
+                                                <small class="text-muted">Project tile •
+
                                                     <?= count($item['images'] ?? []) ?> images
-                                                <?php endif; ?>
                                                 </small>
                                             </div>
                                         <?php endif; ?>
@@ -246,7 +217,7 @@
             <form method="POST" action="/admin/layout/add-project">
                 <div class="modal-body">
                     <input type="hidden" name="parentitemid" value="<?= $currentProjectId ?? 0 ?>">
-                    
+
                     <div class="mb-3">
                         <label for="project_id" class="form-label">Select Project</label>
                         <select class="form-select" id="project_id" name="project_id" required>
@@ -258,7 +229,7 @@
                                     $alreadyInLayout = false;
                                     if (!empty($layoutItems)) {
                                         foreach ($layoutItems as $layoutItem) {
-                                            if ($layoutItem['itemtype'] === 'project' && $layoutItem['itemid'] == $project['id']) {
+                                            if ($layoutItem['itemtype'] !== 'text' && $layoutItem['itemid'] == $project['id']) {
                                                 $alreadyInLayout = true;
                                                 break;
                                             }
@@ -296,15 +267,15 @@
                 <form id="editTextForm">
                     <input type="hidden" id="editLayoutId" name="layout_id">
                     <input type="hidden" id="editItemId" name="item_id">
-                    
+
                     <div class="mb-3">
                         <label for="editTitle" class="form-label">Title</label>
                         <input type="text" class="form-control" id="editTitle" name="title" required>
                     </div>
-                    
+
                     <div class="mb-3">
                         <label for="editContent" class="form-label">Content</label>
-                        
+
                         <!-- Editor Toolbar -->
                         <div class="editor-toolbar mb-2">
                             <div class="btn-group btn-group-sm" role="group" aria-label="Text formatting">
@@ -318,7 +289,7 @@
                                     <i class="fas fa-underline"></i>
                                 </button>
                             </div>
-                            
+
                             <div class="btn-group btn-group-sm ms-2" role="group" aria-label="Lists">
                                 <button type="button" class="btn btn-outline-secondary" id="modalUlBtn" title="Bullet List">
                                     <i class="fas fa-list-ul"></i>
@@ -327,7 +298,7 @@
                                     <i class="fas fa-list-ol"></i>
                                 </button>
                             </div>
-                            
+
                             <div class="btn-group btn-group-sm ms-2" role="group" aria-label="Format">
                                 <button type="button" class="btn btn-outline-secondary" id="modalH2Btn" title="Heading 2">
                                     <strong>H2</strong>
@@ -340,21 +311,21 @@
                                 </button>
                             </div>
                         </div>
-                        
+
                         <div class="editor-container">
-                            <div id="editContentEditor" 
-                                 class="form-control editor-content" 
-                                 contenteditable="true" 
+                            <div id="editContentEditor"
+                                 class="form-control editor-content"
+                                 contenteditable="true"
                                  style="min-height: 200px; max-height: 400px; overflow-y: auto;">
                             </div>
-                            <textarea id="editContent" 
-                                      name="content" 
-                                      class="d-none" 
+                            <textarea id="editContent"
+                                      name="content"
+                                      class="d-none"
                                       required
                                       minlength="3"
                                       maxlength="10000"></textarea>
                         </div>
-                        
+
                         <div class="form-text d-flex justify-content-between">
                             <span>
                                 <span id="contentLength">0</span> / 10000 characters
@@ -545,20 +516,20 @@
         grid-template-columns: 1fr;
         grid-template-rows: auto;
     }
-    
+
     .tile-gallery-image.main-image {
         grid-row: 1;
         grid-column: 1;
     }
-    
+
     .tile-gallery-image.thumb-image {
         grid-column: 1;
     }
-    
+
     .tile-gallery-image img {
         height: 60px;
     }
-    
+
     .tile-gallery-image.main-image img {
         height: 100px;
     }
@@ -635,10 +606,10 @@ document.addEventListener('DOMContentLoaded', function() {
             onEnd: function(evt) {
                 // Get the new order
                 const parentId = grid.getAttribute('data-parent-id');
-                const orderedIds = Array.from(grid.children).map(item => 
+                const orderedIds = Array.from(grid.children).map(item =>
                     item.getAttribute('data-layout-id')
                 );
-                
+
                 // Send reorder request
                 fetch('/api/layout/reorder', {
                     method: 'POST',
@@ -675,10 +646,10 @@ document.addEventListener('DOMContentLoaded', function() {
             document.getElementById('editItemId').value = '';
             document.getElementById('editTitle').value = '';
             document.getElementById('editContent').value = '';
-            
+
             // Change modal title for creation
             document.querySelector('#editTextModal .modal-title').textContent = 'Create Text Tile';
-            
+
             // updateContentLength();
             const modal = new bootstrap.Modal(document.getElementById('editTextModal'));
             modal.show();
@@ -700,7 +671,7 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             if (confirm('Are you sure you want to remove this item from the layout?')) {
                 const layoutId = this.getAttribute('data-layout-id');
-                
+
                 // Create form and submit
                 const form = document.createElement('form');
                 form.method = 'POST';
@@ -716,19 +687,19 @@ document.addEventListener('DOMContentLoaded', function() {
         button.addEventListener('click', function() {
             const layoutId = this.getAttribute('data-layout-id');
             const itemId = this.getAttribute('data-item-id');
-            
+
             // Get current item data - need to fetch full HTML content via API
             const tile = this.closest('.grid-item');
             const title = tile.querySelector('.tile-title').textContent.trim();
-            
+
             // Populate modal
             document.getElementById('editLayoutId').value = layoutId;
             document.getElementById('editItemId').value = itemId;
             document.getElementById('editTitle').value = title;
-            
+
             // Change modal title for editing
             document.querySelector('#editTextModal .modal-title').textContent = 'Edit Text Tile';
-            
+
             // Fetch full HTML content from API
             if (itemId) {
                 fetch('/api/layout/' + layoutId)
@@ -755,7 +726,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 document.getElementById('editContentEditor').innerHTML = '';
                 updateModalContentLength();
             }
-            
+
             const modal = new bootstrap.Modal(document.getElementById('editTextModal'));
             modal.show();
         });
@@ -781,7 +752,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const modalEditor = document.getElementById('editContentEditor');
     const modalHiddenTextarea = document.getElementById('editContent');
     const modalLengthCounter = document.getElementById('contentLength');
-    
+
     // Toolbar buttons
     const modalBoldBtn = document.getElementById('modalBoldBtn');
     const modalItalicBtn = document.getElementById('modalItalicBtn');
@@ -791,22 +762,22 @@ document.addEventListener('DOMContentLoaded', function() {
     const modalH2Btn = document.getElementById('modalH2Btn');
     const modalH3Btn = document.getElementById('modalH3Btn');
     const modalPBtn = document.getElementById('modalPBtn');
-    
+
     // Modal editor functionality
     function updateModalHiddenField() {
         if (modalEditor && modalHiddenTextarea && modalLengthCounter) {
             modalHiddenTextarea.value = modalEditor.innerHTML;
-            
+
             // Update character counter (count text only, not HTML)
             const textContent = modalEditor.textContent || '';
             modalLengthCounter.textContent = textContent.length.toString();
         }
     }
-    
+
     function updateModalContentLength() {
         updateModalHiddenField();
     }
-    
+
     // Modal editor event handlers
     if (modalEditor) {
         modalEditor.addEventListener('input', updateModalHiddenField);
@@ -816,14 +787,14 @@ document.addEventListener('DOMContentLoaded', function() {
             document.execCommand('insertText', false, text);
         });
     }
-    
+
     // Modal toolbar functionality
     function execModalCommand(command, value = null) {
         document.execCommand(command, false, value);
         modalEditor.focus();
         updateModalHiddenField();
     }
-    
+
     if (modalBoldBtn) modalBoldBtn.addEventListener('click', () => execModalCommand('bold'));
     if (modalItalicBtn) modalItalicBtn.addEventListener('click', () => execModalCommand('italic'));
     if (modalUnderlineBtn) modalUnderlineBtn.addEventListener('click', () => execModalCommand('underline'));
@@ -832,7 +803,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (modalH2Btn) modalH2Btn.addEventListener('click', () => execModalCommand('formatBlock', '<h2>'));
     if (modalH3Btn) modalH3Btn.addEventListener('click', () => execModalCommand('formatBlock', '<h3>'));
     if (modalPBtn) modalPBtn.addEventListener('click', () => execModalCommand('formatBlock', '<p>'));
-    
+
     // Keyboard shortcuts for modal editor
     if (modalEditor) {
         modalEditor.addEventListener('keydown', function(e) {
@@ -864,40 +835,40 @@ document.addEventListener('DOMContentLoaded', function() {
             const titleField = document.getElementById('editTitle');
             const contentEditor = document.getElementById('editContentEditor');
             const contentField = document.getElementById('editContent');
-            
+
             if (!layoutIdField || !titleField || !contentEditor || !contentField) {
                 console.error('Required form fields not found');
                 return;
             }
-            
+
             // Update hidden field with HTML content
             updateModalHiddenField();
-            
+
             const layoutId = layoutIdField.value;
             const itemId = itemIdField.value;
             const title = titleField.value;
             const htmlContent = contentEditor.innerHTML;
             const textContent = contentEditor.textContent || contentEditor.innerText || '';
-            
+
             if (!title.trim()) {
                 alert('Title is required');
                 return;
             }
-            
+
             if (textContent.length < 3) {
                 alert('Content must be at least 3 characters long');
                 return;
             }
-            
+
             if (textContent.length > 10000) {
                 alert('Content must not exceed 10000 characters');
                 return;
             }
-            
+
             const isCreating = !layoutId || layoutId === '';
             const currentPage = '<?= $currentPage ?? 'home' ?>';
             const currentProjectId = '<?= $currentProjectId ?? 0 ?>';
-            
+
             if (isCreating) {
                 // Create new text tile
                 const createData = {
@@ -906,7 +877,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     page: currentPage,
                     parentitemid: currentProjectId
                 };
-                
+
                 fetch('/admin/layout/store-text', {
                     method: 'POST',
                     headers: {
