@@ -51,7 +51,7 @@ class AdminCabinetController extends Controller
      */
     protected function checkAuth()
     {
-        if (!$this->auth->check()) {
+        if (!$this->auth->isAuthenticated()) {
             $this->redirect('/login');
             exit;
         }
@@ -89,23 +89,66 @@ class AdminCabinetController extends Controller
             return $this->redirect('/admin/cabinet');
         }
         
-        // Get settings data from request
+        // Get settings data from request and map to nested structure
         $settingsData = [
-            'name' => $request->param('name'),
-            'address' => $request->param('address'),
-            'phone' => $request->param('phone'),
-            'email' => $request->param('email'),
-            'description' => $request->param('description'),
-            'meta_title' => $request->param('meta_title'),
-            'meta_description' => $request->param('meta_description'),
-            'social_links' => $request->param('social_links')
+            'basic' => [
+                'name' => $request->param('basic_name', ''),
+                'founded' => $request->param('basic_founded', '')
+            ],
+            'contact' => [
+                'address' => [
+                    'street' => $request->param('contact_address_street', ''),
+                    'city' => $request->param('contact_address_city', ''),
+                    'postal_code' => $request->param('contact_address_postal_code', ''),
+                    'country' => $request->param('contact_address_country', '')
+                ],
+                'phone' => $request->param('contact_phone', ''),
+                'email' => $request->param('contact_email', '')
+            ],
+            'presentation' => [
+                'about' => [
+                    'fr' => $request->param('presentation_about_fr', ''),
+                    'en' => $request->param('presentation_about_en', '')
+                ],
+                'history' => [
+                    'fr' => $request->param('presentation_history_fr', ''),
+                    'en' => $request->param('presentation_history_en', '')
+                ],
+                'philosophy' => [
+                    'fr' => $request->param('presentation_philosophy_fr', ''),
+                    'en' => $request->param('presentation_philosophy_en', '')
+                ],
+                'services' => [
+                    'fr' => $request->param('presentation_services_fr', ''),
+                    'en' => $request->param('presentation_services_en', '')
+                ]
+            ]
         ];
+        
+        // Process links data
+        $linksData = $request->param('links', []);
+        $processedLinks = [];
+        
+        if (is_array($linksData)) {
+            foreach ($linksData as $link) {
+                // Only add links that have both label and URL
+                if (!empty($link['label']) && !empty($link['url'])) {
+                    $processedLinks[] = [
+                        'label' => trim($link['label']),
+                        'url' => trim($link['url'])
+                    ];
+                }
+            }
+        }
+        
+        $settingsData['links'] = $processedLinks;
         
         // Validate settings data
         $validator = new CabinetValidator();
-        $errors = $validator->validate($settingsData);
+        $validation = $validator->validate($settingsData);
         
-        if (!empty($errors)) {
+        if (!$validation['valid']) {
+            $errors = $validation['errors'];
             // Set error messages
             foreach ($errors as $field => $message) {
                 $this->flash('error_' . $field, $message);

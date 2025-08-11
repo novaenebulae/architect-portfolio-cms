@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS user
     role          TEXT     DEFAULT 'admin',
     token         TEXT,
     token_expires DATETIME,
+    metadata      TEXT, -- JSON field for storing cabinet information
     created_at    DATETIME DEFAULT CURRENT_TIMESTAMP
 );
 

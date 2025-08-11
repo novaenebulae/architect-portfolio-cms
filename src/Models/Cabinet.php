@@ -16,10 +16,7 @@ class Cabinet extends User
     protected $defaultInformation = [
         'basic' => [
             'name' => '',
-            'director' => '',
-            'founded' => '',
-            'siret' => '',
-            'vat' => ''
+            'founded' => ''
         ],
         'contact' => [
             'address' => [
@@ -29,9 +26,7 @@ class Cabinet extends User
                 'country' => ''
             ],
             'phone' => '',
-            'fax' => '',
-            'email' => '',
-            'website' => ''
+            'email' => ''
         ],
         'presentation' => [
             'about' => [
@@ -51,12 +46,7 @@ class Cabinet extends User
                 'en' => ''
             ]
         ],
-        'social' => [
-            'linkedin' => '',
-            'instagram' => '',
-            'facebook' => '',
-            'twitter' => ''
-        ],
+        'links' => [],
         'legal' => [
             'insurance' => '',
             'certifications' => []
@@ -70,10 +60,12 @@ class Cabinet extends User
     
     /**
      * Constructor
+     *
+     * @param \Core\Database $db Database instance
      */
-    public function __construct()
+    public function __construct($db)
     {
-        parent::__construct();
+        parent::__construct($db);
     }
     
     /**
@@ -282,6 +274,27 @@ class Cabinet extends User
         
         // Update batch
         return $this->updateBatch($socialData);
+    }
+
+    /**
+     * Get cabinet settings (alias for getAllInformation for controller compatibility)
+     *
+     * @return array|null Cabinet settings
+     */
+    public function getSettings()
+    {
+        return $this->getAllInformation();
+    }
+
+    /**
+     * Update cabinet settings (wrapper for updateBatch for controller compatibility)
+     *
+     * @param array $data Settings data
+     * @return bool Whether the update was successful
+     */
+    public function updateSettings($data)
+    {
+        return $this->updateBatch($data);
     }
 
 }

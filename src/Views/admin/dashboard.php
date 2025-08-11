@@ -49,13 +49,13 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h5 class="card-title">Settings</h5>
+                            <h5 class="card-title">Informations cabinet</h5>
                             <h2 class="display-4"><i class="fas fa-cog"></i></h2>
                         </div>
                         <i class="fas fa-sliders-h fa-3x"></i>
                     </div>
-                    <p class="card-text">Configure your portfolio settings</p>
-                    <a href="/admin/settings/cabinet" class="btn btn-light btn-sm">Manage Settings</a>
+                    <p class="card-text">Gérer les informations de votre cabinet</p>
+                    <a href="/admin/cabinet" class="btn btn-light btn-sm">Gérer les informations</a>
                 </div>
             </div>
         </div>
@@ -120,7 +120,7 @@
                     <li>Create your first project by clicking on "New Project" button</li>
                     <li>Upload images for your project in the project gallery</li>
                     <li>Organize your projects on the home page using the Layout manager</li>
-                    <li>Configure your cabinet information in the Settings section</li>
+                    <li>Configure your cabinet information in the Informations section</li>
                 </ol>
                 <p>Need help? Check out the documentation or contact support.</p>
             </div>

@@ -48,12 +48,12 @@ class CabinetValidator
             }
         }
         
-        // Validate social media information if present
-        if (isset($data['social'])) {
-            $socialErrors = $this->validateSocial($data['social']);
-            if (!empty($socialErrors)) {
-                foreach ($socialErrors as $key => $error) {
-                    $errors["social.$key"] = $error;
+        // Validate links information if present
+        if (isset($data['links'])) {
+            $linksErrors = $this->validateLinks($data['links']);
+            if (!empty($linksErrors)) {
+                foreach ($linksErrors as $key => $error) {
+                    $errors["links.$key"] = $error;
                 }
             }
         }
@@ -93,33 +93,12 @@ class CabinetValidator
             }
         }
         
-        // Validate director if present
-        if (isset($data['director']) && strlen($data['director']) > 255) {
-            $errors['director'] = 'Director name cannot exceed 255 characters';
-        }
-        
         // Validate founded year if present
         if (isset($data['founded']) && !empty($data['founded'])) {
             if (!is_numeric($data['founded'])) {
                 $errors['founded'] = 'Founded year must be a number';
             } elseif ($data['founded'] < 1800 || $data['founded'] > date('Y')) {
                 $errors['founded'] = 'Founded year must be between 1800 and the current year';
-            }
-        }
-        
-        // Validate SIRET if present
-        if (isset($data['siret']) && !empty($data['siret'])) {
-            // SIRET is a 14-digit number in France
-            if (!preg_match('/^[0-9]{14}$/', $data['siret'])) {
-                $errors['siret'] = 'SIRET must be a 14-digit number';
-            }
-        }
-        
-        // Validate VAT if present
-        if (isset($data['vat']) && !empty($data['vat'])) {
-            // VAT number format varies by country, but typically starts with country code
-            if (!preg_match('/^[A-Z]{2}[0-9A-Z]{2,12}$/', $data['vat'])) {
-                $errors['vat'] = 'VAT number must be in a valid format (e.g., FR12345678901)';
             }
         }
         
@@ -163,29 +142,12 @@ class CabinetValidator
             }
         }
         
-        // Validate fax if present
-        if (isset($data['fax']) && !empty($data['fax'])) {
-            // Basic fax number validation
-            if (!preg_match('/^[+]?[0-9\s\-\(\)]{8,20}$/', $data['fax'])) {
-                $errors['fax'] = 'Fax number must be in a valid format';
-            }
-        }
-        
         // Validate email if present
         if (isset($data['email']) && !empty($data['email'])) {
             if (!filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
                 $errors['email'] = 'Email must be in a valid format';
             } elseif (strlen($data['email']) > 255) {
                 $errors['email'] = 'Email cannot exceed 255 characters';
-            }
-        }
-        
-        // Validate website if present
-        if (isset($data['website']) && !empty($data['website'])) {
-            if (!filter_var($data['website'], FILTER_VALIDATE_URL)) {
-                $errors['website'] = 'Website must be a valid URL';
-            } elseif (strlen($data['website']) > 255) {
-                $errors['website'] = 'Website URL cannot exceed 255 characters';
             }
         }
         
@@ -250,56 +212,46 @@ class CabinetValidator
     }
     
     /**
-     * Validate social media information
+     * Validate links information
      *
-     * @param array $data Social media data
+     * @param array $data Links data (array of links with url and label)
      * @return array Validation errors
      */
-    public function validateSocial($data)
+    public function validateLinks($data)
     {
         $errors = [];
         
-        // Validate LinkedIn URL if present
-        if (isset($data['linkedin']) && !empty($data['linkedin'])) {
-            if (!filter_var($data['linkedin'], FILTER_VALIDATE_URL)) {
-                $errors['linkedin'] = 'LinkedIn URL must be valid';
-            } elseif (!preg_match('/^https?:\/\/(www\.)?linkedin\.com\//', $data['linkedin'])) {
-                $errors['linkedin'] = 'LinkedIn URL must be from linkedin.com domain';
-            } elseif (strlen($data['linkedin']) > 255) {
-                $errors['linkedin'] = 'LinkedIn URL cannot exceed 255 characters';
-            }
+        // Validate that data is an array
+        if (!is_array($data)) {
+            $errors['format'] = 'Links must be an array';
+            return $errors;
         }
         
-        // Validate Instagram URL if present
-        if (isset($data['instagram']) && !empty($data['instagram'])) {
-            if (!filter_var($data['instagram'], FILTER_VALIDATE_URL)) {
-                $errors['instagram'] = 'Instagram URL must be valid';
-            } elseif (!preg_match('/^https?:\/\/(www\.)?instagram\.com\//', $data['instagram'])) {
-                $errors['instagram'] = 'Instagram URL must be from instagram.com domain';
-            } elseif (strlen($data['instagram']) > 255) {
-                $errors['instagram'] = 'Instagram URL cannot exceed 255 characters';
+        // Validate each link in the array
+        foreach ($data as $index => $link) {
+            if (!is_array($link)) {
+                $errors["$index.format"] = 'Each link must be an array with url and label';
+                continue;
             }
-        }
-        
-        // Validate Facebook URL if present
-        if (isset($data['facebook']) && !empty($data['facebook'])) {
-            if (!filter_var($data['facebook'], FILTER_VALIDATE_URL)) {
-                $errors['facebook'] = 'Facebook URL must be valid';
-            } elseif (!preg_match('/^https?:\/\/(www\.)?facebook\.com\//', $data['facebook'])) {
-                $errors['facebook'] = 'Facebook URL must be from facebook.com domain';
-            } elseif (strlen($data['facebook']) > 255) {
-                $errors['facebook'] = 'Facebook URL cannot exceed 255 characters';
+            
+            // Validate URL field
+            if (!isset($link['url']) || empty($link['url'])) {
+                $errors["$index.url"] = 'URL is required for each link';
+            } else {
+                if (!filter_var($link['url'], FILTER_VALIDATE_URL)) {
+                    $errors["$index.url"] = 'URL must be valid';
+                } elseif (strlen($link['url']) > 255) {
+                    $errors["$index.url"] = 'URL cannot exceed 255 characters';
+                }
             }
-        }
-        
-        // Validate Twitter URL if present
-        if (isset($data['twitter']) && !empty($data['twitter'])) {
-            if (!filter_var($data['twitter'], FILTER_VALIDATE_URL)) {
-                $errors['twitter'] = 'Twitter URL must be valid';
-            } elseif (!preg_match('/^https?:\/\/(www\.)?(twitter\.com|x\.com)\//', $data['twitter'])) {
-                $errors['twitter'] = 'Twitter URL must be from twitter.com or x.com domain';
-            } elseif (strlen($data['twitter']) > 255) {
-                $errors['twitter'] = 'Twitter URL cannot exceed 255 characters';
+            
+            // Validate Label field
+            if (!isset($link['label']) || empty($link['label'])) {
+                $errors["$index.label"] = 'Label is required for each link';
+            } else {
+                if (strlen($link['label']) > 100) {
+                    $errors["$index.label"] = 'Label cannot exceed 100 characters';
+                }
             }
         }
         

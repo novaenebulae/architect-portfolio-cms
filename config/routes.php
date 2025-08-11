@@ -164,7 +164,23 @@ return [
             'middleware' => ['auth', 'admin'],
         ],
 
-        // Cabinet settings
+        // Cabinet settings (new routes)
+        '/admin/cabinet' => [
+            'controller' => 'Admin\\AdminCabinetController',
+            'action' => 'cabinetSettings',
+            'method' => 'GET',
+            'middleware' => ['auth', 'admin'],
+        ],
+
+        // Save cabinet settings (new route)
+        'POST /admin/cabinet/save' => [
+            'controller' => 'Admin\\AdminCabinetController',
+            'action' => 'saveCabinetSettings',
+            'method' => 'POST',
+            'middleware' => ['auth', 'admin'],
+        ],
+
+        // Cabinet settings (legacy routes for backward compatibility)
         '/admin/settings/cabinet' => [
             'controller' => 'Admin\\AdminCabinetController',
             'action' => 'cabinetSettings',
@@ -172,7 +188,7 @@ return [
             'middleware' => ['auth', 'admin'],
         ],
 
-        // Save cabinet settings
+        // Save cabinet settings (legacy route)
         'POST /admin/settings/cabinet' => [
             'controller' => 'Admin\\AdminCabinetController',
             'action' => 'saveCabinetSettings',

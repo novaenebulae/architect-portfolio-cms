@@ -28,7 +28,8 @@ class User extends Model
         'role',
         'token',
         'token_expires',
-        'created_at'
+        'created_at',
+        'metadata'
     ];
     
     /**

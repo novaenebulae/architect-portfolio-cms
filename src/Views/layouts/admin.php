@@ -150,7 +150,7 @@
                         </li>
                         <li class="nav-item">
                             <a class="nav-link <?= $this->escape($active_menu ?? '') === 'settings' ? 'active' : '' ?>" href="/admin/settings/cabinet">
-                                <i class="fas fa-cog"></i> Settings
+                                <i class="fas fa-cog"></i> Informations
                             </a>
                         </li>
                     </ul>
