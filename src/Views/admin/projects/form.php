@@ -91,8 +91,8 @@
                                     <label for="project_images" class="form-label">Project Images (Optional)</label>
                                     <input type="file" class="form-control" id="project_images" name="project_images[]" multiple accept="image/*">
                                     <div class="form-text">
-                                        Select images for your project (JPEG, PNG, GIF, WebP). The first image will be set as featured automatically.
-                                        You can also add images later after creating the project.
+                                        Sélectionnez les images pour votre projet (JPEG, PNG, GIF, WebP). La première image sera automatiquement définie comme image vedette.
+                                        Vous pouvez ajouter jusqu'à 30 images d'un coup. Vous pourrez aussi ajouter d'autres images après avoir créé le projet.
                                     </div>
                                 </div>
                             <?php endif; ?>
@@ -142,7 +142,7 @@
                                            multiple
                                            accept="image/*"
                                            class="form-control">
-                                    <div class="form-text">Select up to 5 images (JPEG, PNG, GIF, WebP). The first image will be set as featured automatically if none exists.</div>
+                                    <div class="form-text">Sélectionnez jusqu'à 30 images (JPEG, PNG, GIF, WebP). La première image sera définie comme image vedette automatiquement si aucune n'existe.</div>
                                 </div>
                                 <button type="submit" class="btn btn-primary">Upload Images</button>
                             </form>
@@ -259,10 +259,19 @@
                         <?php if ($isEdit): ?>
                             <h6 class="mt-3">Gallery Tips</h6>
                             <ul>
-                                <li>Upload multiple images at once</li>
+                                <li>Upload multiple images at once (jusqu'à 30)</li>
                                 <li>Click the star to set featured image</li>
                                 <li>Featured image appears as project cover</li>
                                 <li>First uploaded image becomes featured automatically</li>
+                                <li>Images are processed automatically</li>
+                            </ul>
+                        <?php else: ?>
+                            <h6 class="mt-3">Image Upload Tips</h6>
+                            <ul>
+                                <li>You can upload up to 30 images at once during project creation</li>
+                                <li>The first image will automatically become the featured image</li>
+                                <li>You can add more images later by editing the project</li>
+                                <li>Supported formats: JPEG, PNG, GIF, WebP</li>
                             </ul>
                         <?php endif; ?>
                     </div>
@@ -283,6 +292,11 @@
 
             if (files.length === 0) {
                 alert('Veuillez sélectionner au moins une image');
+                return;
+            }
+
+            if (files.length > 30) {
+                alert('Vous ne pouvez pas uploader plus de 30 images à la fois');
                 return;
             }
 

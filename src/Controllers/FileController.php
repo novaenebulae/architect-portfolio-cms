@@ -118,7 +118,7 @@ class FileController extends Controller
     }
 
     /**
-     * Upload images to a project (Version simplifiée)
+     * Upload images to a project (Version améliorée avec limite augmentée)
      */
     public function upload(Request $request)
     {
@@ -142,34 +142,50 @@ class FileController extends Controller
             }
 
             $files = $this->restructureFiles($_FILES['images']);
-            if (count($files) > 5) {
-                return ApiResponse::makeError('Trop de fichiers', ['files' => 'Maximum 5 fichiers autorisés par upload'], 400);
+
+            // Augmenter la limite à 30 images
+            if (count($files) > 30) {
+                return ApiResponse::makeError('Trop de fichiers', ['files' => 'Maximum 30 fichiers autorisés par upload'], 400);
             }
 
             $results = [];
             $success = true;
             $errors = [];
+            $processedCount = 0;
 
             // Commencer la transaction
             $this->db->beginTransaction();
 
             try {
                 foreach ($files as $index => $file) {
+                    // Ignorer les fichiers avec des erreurs d'upload
+                    if ($file['error'] !== UPLOAD_ERR_OK) {
+                        error_log("Fichier ignoré à cause d'une erreur d'upload: " . $file['name'] . " (erreur: " . $file['error'] . ")");
+                        continue;
+                    }
+
                     $result = $this->processUploadedFile($file, $projectId);
                     $results[] = $result;
 
-                    if (!$result['success']) {
+                    if ($result['success']) {
+                        $processedCount++;
+                    } else {
                         $success = false;
                         $errors[] = $result['message'] . ' (fichier: ' . $result['original_name'] . ')';
                     }
                 }
 
-                if ($success) {
+                // Considérer l'opération comme réussie si au moins une image a été traitée
+                if ($processedCount > 0) {
                     $this->safeCommit();
-                    return ApiResponse::makeSuccess($results, 'Fichiers uploadés avec succès');
+                    $message = $processedCount . ' fichier(s) uploadé(s) avec succès';
+                    if (!empty($errors)) {
+                        $message .= '. Quelques erreurs ont été ignorées.';
+                    }
+                    return ApiResponse::makeSuccess($results, $message);
                 } else {
                     $this->safeRollback();
-                    return ApiResponse::makeError('Certains fichiers ont échoué à l\'upload', $errors, 400);
+                    return ApiResponse::makeError('Aucun fichier n\'a pu être traité', $errors, 400);
                 }
 
             } catch (Exception $e) {
@@ -297,11 +313,39 @@ class FileController extends Controller
     }
 
     /**
+     * Restructure files array for processing
+     *
+     * @param array $files Files array from $_FILES
+     * @return array Restructured files array
+     */
+    protected function restructureFiles($files)
+    {
+        $result = [];
+
+        if (isset($files['name']) && is_array($files['name'])) {
+            for ($i = 0; $i < count($files['name']); $i++) {
+                // Ne traiter que les fichiers valides (sans erreur UPLOAD_ERR_NO_FILE)
+                if (!empty($files['name'][$i]) && $files['error'][$i] !== UPLOAD_ERR_NO_FILE) {
+                    $result[] = [
+                        'name' => $files['name'][$i],
+                        'type' => $files['type'][$i],
+                        'tmp_name' => $files['tmp_name'][$i],
+                        'error' => $files['error'][$i],
+                        'size' => $files['size'][$i],
+                    ];
+                }
+            }
+        }
+
+        return $result;
+    }
+
+    /**
      * Process an uploaded file
      *
      * @param array $file File data
      * @param int $projectId Project ID
-     * @return array Result data
+     * @return array Processing result
      */
     protected function processUploadedFile($file, $projectId)
     {
@@ -407,129 +451,43 @@ class FileController extends Controller
     }
 
     /**
-     * Restructure files array from $_FILES
+     * Sanitize file path
      *
-     * @param array $files Files array from $_FILES
-     * @return array Restructured files array
+     * @param string $path Path to sanitize
+     * @return string Sanitized path
      */
-    protected function restructureFiles($files)
-    {
-        $result = [];
-
-        if (isset($files['name']) && is_array($files['name'])) {
-            for ($i = 0; $i < count($files['name']); $i++) {
-                $result[] = [
-                    'name' => $files['name'][$i],
-                    'type' => $files['type'][$i],
-                    'tmp_name' => $files['tmp_name'][$i],
-                    'error' => $files['error'][$i],
-                    'size' => $files['size'][$i],
-                ];
-            }
-        }
-
-        return $result;
-    }
-
-    /**
-     * Vérifier si une transaction est active
-     *
-     * @return bool
-     */
-    private function isTransactionActive()
-    {
-        try {
-            return $this->db->getPdo()->inTransaction();
-        } catch (Exception $e) {
-            error_log("Erreur lors de la vérification de l'état de la transaction: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * Rollback sécurisé d'une transaction
-     *
-     * @return bool
-     */
-    private function safeRollback()
-    {
-        try {
-            if ($this->isTransactionActive()) {
-                $this->db->rollback();
-                error_log("Rollback réussi");
-                return true;
-            } else {
-                error_log("Aucune transaction active à rollback");
-                return true;
-            }
-        } catch (Exception $e) {
-            error_log("Erreur lors du rollback: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * Commit sécurisé d'une transaction
-     *
-     * @return bool
-     */
-    private function safeCommit()
-    {
-        try {
-            if ($this->isTransactionActive()) {
-                $this->db->commit();
-                error_log("Commit réussi");
-                return true;
-            } else {
-                error_log("Aucune transaction active à commit");
-                return true;
-            }
-        } catch (Exception $e) {
-            error_log("Erreur lors du commit: " . $e->getMessage());
-            return false;
-        }
-    }
-
-    /**
-     * Get request data from JSON body
-     *
-     * @return array Request data
-     */
-    protected function getRequestData()
-    {
-        return json_decode(file_get_contents('php://input'), true) ?? [];
-    }
-
     protected function sanitizePath($path)
     {
+        // Supprimer les caractères dangereux
+        $path = str_replace(['../', '..\\'], '', $path);
+
+        // Supprimer les caractères nuls
         $path = str_replace("\0", '', $path);
-        $path = str_replace('../', '', $path);
+
+        // Normaliser les séparateurs de répertoire
         $path = str_replace('\\', '/', $path);
-        $path = preg_replace('#/+#', '/', $path);
-        $path = ltrim($path, '/');
+
         return $path;
     }
 
+    /**
+     * Get MIME type of a file
+     *
+     * @param string $filePath File path
+     * @return string MIME type
+     */
     protected function getMimeType($filePath)
     {
-        // Essayer plusieurs méthodes pour obtenir le type MIME
-        if (function_exists('finfo_file')) {
-            $finfo = new finfo(FILEINFO_MIME_TYPE);
-            $mimeType = $finfo->file($filePath);
-            if ($mimeType !== false) {
-                return $mimeType;
-            }
-        }
-
-        // Fallback sur mime_content_type
         if (function_exists('mime_content_type')) {
-            $mimeType = mime_content_type($filePath);
-            if ($mimeType !== false) {
-                return $mimeType;
-            }
+            return mime_content_type($filePath);
         }
 
-        // Fallback basé sur l'extension
+        if (class_exists('finfo')) {
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
+            return $finfo->file($filePath);
+        }
+
+        // Fallback based on file extension
         $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
         $mimeTypes = [
             'jpg' => 'image/jpeg',
@@ -542,5 +500,54 @@ class FileController extends Controller
         ];
 
         return $mimeTypes[$extension] ?? 'application/octet-stream';
+    }
+
+    /**
+     * Get request data (JSON or form data)
+     *
+     * @return array Request data
+     */
+    protected function getRequestData()
+    {
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+
+        if (strpos($contentType, 'application/json') !== false) {
+            $input = file_get_contents('php://input');
+            return json_decode($input, true) ?: [];
+        }
+
+        return $_POST;
+    }
+
+    /**
+     * Safely commit transaction
+     *
+     * @return void
+     */
+    protected function safeCommit()
+    {
+        try {
+            if ($this->db->getPdo()->inTransaction()) {
+                $this->db->commit();
+            }
+        } catch (Exception $e) {
+            error_log("Erreur lors du commit: " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Safely rollback transaction
+     *
+     * @return void
+     */
+    protected function safeRollback()
+    {
+        try {
+            if ($this->db->getPdo()->inTransaction()) {
+                $this->db->rollback();
+            }
+        } catch (Exception $e) {
+            error_log("Erreur lors du rollback: " . $e->getMessage());
+        }
     }
 }

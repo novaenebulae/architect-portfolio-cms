@@ -53,12 +53,12 @@ class AdminProjectController extends Controller
     public function __construct()
     {
         parent::__construct();
-    
+
         $this->itemModel = new Item($this->db);
         $this->imageModel = new Image($this->db);
         $this->layoutModel = new Layout($this->db);
         $this->userModel = $this->model('User');
-    
+
         // Check authentication for all admin routes
         $this->checkAuth();
     }
@@ -246,7 +246,7 @@ class AdminProjectController extends Controller
     }
 
     /**
-     * Process images during project creation
+     * Process images during project creation (version améliorée)
      *
      * @param array $files Files from $_FILES['project_images']
      * @param int $projectId Project ID
@@ -257,73 +257,90 @@ class AdminProjectController extends Controller
         $uploadedImages = [];
 
         try {
-            // Restructurer les fichiers comme dans FileController
+            // Restructurer les fichiers
             $restructuredFiles = $this->restructureFilesForProjectCreation($files);
 
             if (empty($restructuredFiles)) {
+                error_log("Aucun fichier valide trouvé après restructuration");
                 return $uploadedImages;
             }
 
-            // Limiter à 5 fichiers
-            if (count($restructuredFiles) > 5) {
-                $restructuredFiles = array_slice($restructuredFiles, 0, 5);
-                error_log("Limitation à 5 images lors de la création du projet");
+            // Augmenter la limite à 30 fichiers
+            if (count($restructuredFiles) > 30) {
+                $restructuredFiles = array_slice($restructuredFiles, 0, 30);
+                error_log("Limitation à 30 images lors de la création du projet");
             }
 
             $fileUpload = new FileUpload();
             $imageProcessor = new ImageProcessor($fileUpload);
 
             foreach ($restructuredFiles as $index => $file) {
-                // Valider le fichier
-                if (!$fileUpload->validateImageFile($file)) {
-                    error_log("Validation échouée pour: " . $file['name']);
-                    continue;
-                }
-
-                // Uploader le fichier
-                $uploadResult = $fileUpload->upload($file, $projectId);
-                if (!$uploadResult) {
-                    error_log("Upload échoué pour: " . $file['name']);
-                    continue;
-                }
-
-                // Traiter l'image
-                $processResult = $imageProcessor->generateSizes(
-                    $uploadResult['path'],
-                    $projectId,
-                    $uploadResult['filename']
-                );
-
-                if (!$processResult) {
-                    // Nettoyer le fichier original en cas d'échec du traitement
-                    if (file_exists($uploadResult['path'])) {
-                        unlink($uploadResult['path']);
+                try {
+                    // Ignorer les fichiers avec des erreurs
+                    if ($file['error'] !== UPLOAD_ERR_OK) {
+                        error_log("Fichier ignoré à cause d'une erreur d'upload: " . $file['name'] . " (erreur: " . $file['error'] . ")");
+                        continue;
                     }
-                    error_log("Traitement de l'image échoué pour: " . $uploadResult['filename']);
+
+                    // Valider le fichier
+                    if (!$fileUpload->validateImageFile($file)) {
+                        error_log("Validation échouée pour: " . $file['name']);
+                        continue;
+                    }
+
+                    // Uploader le fichier
+                    $uploadResult = $fileUpload->upload($file, $projectId);
+                    if (!$uploadResult) {
+                        error_log("Upload échoué pour: " . $file['name']);
+                        continue;
+                    }
+
+                    // Traiter l'image
+                    $processResult = $imageProcessor->generateSizes(
+                        $uploadResult['path'],
+                        $projectId,
+                        $uploadResult['filename']
+                    );
+
+                    if (!$processResult) {
+                        // Nettoyer le fichier original en cas d'échec du traitement
+                        if (file_exists($uploadResult['path'])) {
+                            unlink($uploadResult['path']);
+                        }
+                        error_log("Traitement de l'image échoué pour: " . $uploadResult['filename']);
+                        continue;
+                    }
+
+                    // Sauvegarder en base de données
+                    // La première image est marquée comme featured
+                    $isFeatured = ($index === 0 && empty($uploadedImages));
+
+                    $imageId = $this->imageModel->saveImageRecord(
+                        $projectId,
+                        $uploadResult['filename'],
+                        $file['name'],
+                        $index, // sort_order
+                        $isFeatured
+                    );
+
+                    if ($imageId) {
+                        $uploadedImages[] = [
+                            'id' => $imageId,
+                            'filename' => $uploadResult['filename'],
+                            'original_name' => $file['name'],
+                            'is_featured' => $isFeatured
+                        ];
+
+                        error_log("Image traitée avec succès: " . $uploadResult['filename'] . ($isFeatured ? ' (featured)' : ''));
+                    } else {
+                        error_log("Échec de la sauvegarde en base pour: " . $uploadResult['filename']);
+                        // Nettoyer les fichiers
+                        $fileUpload->deleteImage($projectId, $uploadResult['filename']);
+                    }
+
+                } catch (Exception $e) {
+                    error_log("Erreur lors du traitement du fichier " . $file['name'] . ": " . $e->getMessage());
                     continue;
-                }
-
-                // Sauvegarder en base de données
-                // La première image est marquée comme featured
-                $isFeatured = ($index === 0);
-
-                $imageId = $this->imageModel->saveImageRecord(
-                    $projectId,
-                    $uploadResult['filename'],
-                    $file['name'],
-                    $index, // sort_order
-                    $isFeatured
-                );
-
-                if ($imageId) {
-                    $uploadedImages[] = [
-                        'id' => $imageId,
-                        'filename' => $uploadResult['filename'],
-                        'original_name' => $file['name'],
-                        'is_featured' => $isFeatured
-                    ];
-
-                    error_log("Image traitée avec succès: " . $uploadResult['filename'] . ($isFeatured ? ' (featured)' : ''));
                 }
             }
 
@@ -335,7 +352,7 @@ class AdminProjectController extends Controller
     }
 
     /**
-     * Restructure files array for project creation
+     * Restructure files array for project creation (version améliorée)
      *
      * @param array $files Files array from $_FILES
      * @return array Restructured files array
@@ -346,11 +363,12 @@ class AdminProjectController extends Controller
 
         if (isset($files['name']) && is_array($files['name'])) {
             for ($i = 0; $i < count($files['name']); $i++) {
-                // Ignorer les fichiers vides
-                if (empty($files['name'][$i]) || $files['error'][$i] !== UPLOAD_ERR_OK) {
+                // Ignorer les fichiers vides ou avec des erreurs critiques
+                if (empty($files['name'][$i])) {
                     continue;
                 }
 
+                // Inclure même les fichiers avec des erreurs pour les traiter individuellement
                 $result[] = [
                     'name' => $files['name'][$i],
                     'type' => $files['type'][$i],
@@ -539,7 +557,7 @@ class AdminProjectController extends Controller
                 foreach ($images as $image) {
                     // Delete image files from filesystem
                     $fileUpload->deleteImage($id, $image['filename']);
-                    
+
                     // Delete image record from database
                     $this->imageModel->deleteImageRecord($image['id']);
                 }
