@@ -154,6 +154,9 @@ try {
     // Initialize the database connection
     $db = new Database($config['database']);
     error_log("Connexion base de données initialisée");
+    
+    // Make database and config globally available for controllers
+    global $db, $config;
 
     // Initialize the router
     $router = new Router($config['routes']);

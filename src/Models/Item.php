@@ -56,7 +56,8 @@ class Item extends Model
         'renovation',
         'concours',
         'urbanisme',
-        'event'
+        'event',
+        'text'
     ];
     
     /**
@@ -135,6 +136,36 @@ class Item extends Model
         if (!isset($data['itemtype']) || empty($data['itemtype'])) {
             $data['itemtype'] = 'project';
         }
+        return $this->create($data);
+    }
+    
+    /**
+     * Create a new text item
+     *
+     * @param array $data Text data
+     * @return int|false Text ID or false on failure
+     */
+    public function createText(array $data)
+    {
+        // Force itemtype to text
+        $data['itemtype'] = 'text';
+        
+        // Validate content length as specified in documentation
+        if (isset($data['content'])) {
+            $contentLength = strlen($data['content']);
+            if ($contentLength < 3) {
+                $this->errors[] = 'Content must be at least 3 characters long';
+                return false;
+            }
+            if ($contentLength > 10000) {
+                $this->errors[] = 'Content must not exceed 10000 characters';
+                return false;
+            }
+        } else {
+            $this->errors[] = 'Content is required for text items';
+            return false;
+        }
+        
         return $this->create($data);
     }
     

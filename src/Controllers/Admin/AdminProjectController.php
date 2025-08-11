@@ -573,6 +573,12 @@ class AdminProjectController extends Controller
                 $fileUpload->cleanupEmptyDirectories($id);
             }
 
+            // Delete all layout entries for this project
+            $layoutEntries = $this->layoutModel->getLayoutForItem($id);
+            foreach ($layoutEntries as $layoutEntry) {
+                $this->layoutModel->deleteLayoutEntry($layoutEntry['id']);
+            }
+
             // Delete the project from database
             $result = $this->itemModel->deleteProject($id);
             if (!$result) {

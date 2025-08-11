@@ -148,18 +148,50 @@ return [
             'middleware' => ['auth', 'admin'],
         ],
 
-        // Layout organization
+        // Layout management
         '/admin/layout' => [
             'controller' => 'Admin\\AdminLayoutController',
-            'action' => 'layoutOrganize',
+            'action' => 'index',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
         ],
 
-        // Save layout changes
-        'POST /admin/layout/save' => [
+        // Text tile creation form
+        '/admin/layout/create-text' => [
             'controller' => 'Admin\\AdminLayoutController',
-            'action' => 'saveLayout',
+            'action' => 'createText',
+            'method' => 'GET',
+            'middleware' => ['auth', 'admin'],
+        ],
+
+        // Store text tile
+        'POST /admin/layout/store-text' => [
+            'controller' => 'Admin\\AdminLayoutController',
+            'action' => 'storeText',
+            'method' => 'POST',
+            'middleware' => ['auth', 'admin'],
+        ],
+
+        // Add project to layout
+        'POST /admin/layout/add-project' => [
+            'controller' => 'Admin\\AdminLayoutController',
+            'action' => 'addProject',
+            'method' => 'POST',
+            'middleware' => ['auth', 'admin'],
+        ],
+
+        // Remove item from layout
+        'POST /admin/layout/remove/{id}' => [
+            'controller' => 'Admin\\AdminLayoutController',
+            'action' => 'removeItem',
+            'method' => 'POST',
+            'middleware' => ['auth', 'admin'],
+        ],
+
+        // Add project images as individual tiles
+        'POST /admin/layout/add-project-images' => [
+            'controller' => 'Admin\\AdminLayoutController',
+            'action' => 'addProjectImages',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
         ],
@@ -266,7 +298,7 @@ return [
 
         'DELETE /api/layout/{id}' => [
             'controller' => 'Api\\LayoutApiController',
-            'action' => 'destroy',
+            'action' => 'delete',
             'method' => 'DELETE',
             'middleware' => ['auth'],
         ],
