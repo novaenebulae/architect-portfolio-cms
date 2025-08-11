@@ -66,14 +66,12 @@ class Item extends Model
      * @param string|null $orderBy Order by clause
      * @param int|null $limit Limit
      * @param int|null $offset Offset
-     * @param bool $includeEvents Whether to include events
      * @return array Projects
      */
-    public function getProjects($orderBy = 'created_at DESC', $limit = null, $offset = null, $includeEvents = false)
+    public function getProjects($orderBy = 'created_at DESC', $limit = null, $offset = null)
     {
-        if ($includeEvents) {
-            // Get both projects and events
-            $sql = "SELECT * FROM {$this->table} WHERE itemtype IN ('project', 'event')";
+
+            $sql = "SELECT * FROM {$this->table} WHERE itemtype != 'text'";
             
             if ($orderBy) {
                 $sql .= " ORDER BY $orderBy";
@@ -88,24 +86,9 @@ class Item extends Model
             }
             
             return $this->db->fetchAll($sql);
-        } else {
-            // Get only projects
-            return $this->findBy('itemtype', 'project', $orderBy);
-        }
+
     }
-    
-    /**
-     * Get events
-     *
-     * @param string|null $orderBy Order by clause
-     * @param int|null $limit Limit
-     * @param int|null $offset Offset
-     * @return array Events
-     */
-    public function getEvents($orderBy = 'created_at DESC', $limit = null, $offset = null)
-    {
-        return $this->findBy('itemtype', 'event', $orderBy);
-    }
+
     
     /**
      * Get a project or event by ID
@@ -117,7 +100,7 @@ class Item extends Model
     {
         $project = $this->find($id);
         
-        if ($project && ($project['itemtype'] === 'project' || $project['itemtype'] === 'event')) {
+        if ($project && $project['itemtype'] !== 'text') {
             return $project;
         }
         
@@ -187,8 +170,8 @@ class Item extends Model
             return false;
         }
         
-        if ($project['itemtype'] !== 'project' && $project['itemtype'] !== 'event') {
-            error_log("Item {$id} is not a project or event, it's a {$project['itemtype']}");
+        if ($project['itemtype'] === 'text') {
+            error_log("Item {$id} is not a project, it's a {$project['itemtype']}");
             return false;
         }
         
@@ -215,7 +198,7 @@ class Item extends Model
     {
         $project = $this->find($id);
         
-        if (!$project || ($project['itemtype'] !== 'project' && $project['itemtype'] !== 'event')) {
+        if (!$project || $project['itemtype'] === 'text') {
             return false;
         }
         

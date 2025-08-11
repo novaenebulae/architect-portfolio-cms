@@ -124,12 +124,25 @@
                                                         title="Edit">
                                                     <i class="fas fa-edit"></i>
                                                 </button>
+                                            <?php elseif ($item['itemtype'] === 'project'): ?>
+                                                <button type="button" class="btn btn-sm btn-outline-info edit-layout" 
+                                                        data-project-id="<?= $item['itemid'] ?>"
+                                                        title="Edit Layout">
+                                                    <i class="fas fa-th-large"></i>
+                                                </button>
+                                                <button type="button" class="btn btn-sm btn-outline-secondary edit-info" 
+                                                        data-project-id="<?= $item['itemid'] ?>"
+                                                        title="Edit Info">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
                                             <?php endif; ?>
-                                            <button type="button" class="btn btn-sm btn-outline-danger remove-item" 
-                                                    data-layout-id="<?= $item['id'] ?>"
-                                                    title="Remove">
-                                                <i class="fas fa-trash"></i>
-                                            </button>
+                                            <?php if ($item['itemtype'] === 'text'): ?>
+                                                <button type="button" class="btn btn-sm btn-outline-danger remove-item" 
+                                                        data-layout-id="<?= $item['id'] ?>"
+                                                        title="Remove">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            <?php endif; ?>
                                             <span class="drag-handle" title="Drag to reorder">
                                                 <i class="fas fa-grip-vertical"></i>
                                             </span>
@@ -291,10 +304,65 @@
                     
                     <div class="mb-3">
                         <label for="editContent" class="form-label">Content</label>
-                        <textarea class="form-control" id="editContent" name="content" rows="10" 
-                                  minlength="3" maxlength="10000" required></textarea>
-                        <div class="form-text">
-                            <span id="contentLength">0</span> / 10000 characters
+                        
+                        <!-- Editor Toolbar -->
+                        <div class="editor-toolbar mb-2">
+                            <div class="btn-group btn-group-sm" role="group" aria-label="Text formatting">
+                                <button type="button" class="btn btn-outline-secondary" id="modalBoldBtn" title="Bold">
+                                    <i class="fas fa-bold"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="modalItalicBtn" title="Italic">
+                                    <i class="fas fa-italic"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="modalUnderlineBtn" title="Underline">
+                                    <i class="fas fa-underline"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="btn-group btn-group-sm ms-2" role="group" aria-label="Lists">
+                                <button type="button" class="btn btn-outline-secondary" id="modalUlBtn" title="Bullet List">
+                                    <i class="fas fa-list-ul"></i>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="modalOlBtn" title="Numbered List">
+                                    <i class="fas fa-list-ol"></i>
+                                </button>
+                            </div>
+                            
+                            <div class="btn-group btn-group-sm ms-2" role="group" aria-label="Format">
+                                <button type="button" class="btn btn-outline-secondary" id="modalH2Btn" title="Heading 2">
+                                    <strong>H2</strong>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="modalH3Btn" title="Heading 3">
+                                    <strong>H3</strong>
+                                </button>
+                                <button type="button" class="btn btn-outline-secondary" id="modalPBtn" title="Paragraph">
+                                    <i class="fas fa-paragraph"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <div class="editor-container">
+                            <div id="editContentEditor" 
+                                 class="form-control editor-content" 
+                                 contenteditable="true" 
+                                 style="min-height: 200px; max-height: 400px; overflow-y: auto;">
+                            </div>
+                            <textarea id="editContent" 
+                                      name="content" 
+                                      class="d-none" 
+                                      required
+                                      minlength="3"
+                                      maxlength="10000"></textarea>
+                        </div>
+                        
+                        <div class="form-text d-flex justify-content-between">
+                            <span>
+                                <span id="contentLength">0</span> / 10000 characters
+                                <span class="text-muted ms-2">• Minimum 3 characters</span>
+                            </span>
+                            <small class="text-muted">
+                                Supports: Bold, Italic, Lists, Headings
+                            </small>
                         </div>
                     </div>
                 </form>
@@ -508,6 +576,50 @@
     margin-top: 0.5rem;
     font-style: italic;
 }
+
+/* Modal Editor Styles */
+.editor-toolbar {
+    border-bottom: 1px solid #dee2e6;
+    padding-bottom: 0.5rem;
+}
+
+.editor-container {
+    border: 1px solid #ced4da;
+    border-radius: 0.375rem;
+}
+
+.editor-content {
+    border: none !important;
+    box-shadow: none !important;
+    resize: none;
+}
+
+.editor-content:focus {
+    border: none !important;
+    box-shadow: inset 0 0 0 0.125rem rgba(13, 110, 253, 0.25) !important;
+}
+
+.editor-content p {
+    margin-bottom: 1rem;
+}
+
+.editor-content h2, .editor-content h3 {
+    margin-top: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.editor-content ul, .editor-content ol {
+    margin-bottom: 1rem;
+    padding-left: 2rem;
+}
+
+.editor-content strong {
+    font-weight: 600;
+}
+
+.editor-content em {
+    font-style: italic;
+}
 </style>
 
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -558,15 +670,18 @@ document.addEventListener('DOMContentLoaded', function() {
     const addTextTileBtn = document.getElementById('addTextTile');
     if (addTextTileBtn) {
         addTextTileBtn.addEventListener('click', function() {
-            const currentPage = '<?= $currentPage ?? 'home' ?>';
-            const currentProjectId = '<?= $currentProjectId ?? 0 ?>';
+            // Clear modal form for creation
+            document.getElementById('editLayoutId').value = '';
+            document.getElementById('editItemId').value = '';
+            document.getElementById('editTitle').value = '';
+            document.getElementById('editContent').value = '';
             
-            let url = '/admin/layout/create-text?page=' + currentPage;
-            if (currentProjectId > 0) {
-                url += '&id=' + currentProjectId;
-            }
+            // Change modal title for creation
+            document.querySelector('#editTextModal .modal-title').textContent = 'Create Text Tile';
             
-            window.location.href = url;
+            // updateContentLength();
+            const modal = new bootstrap.Modal(document.getElementById('editTextModal'));
+            modal.show();
         });
     }
 
@@ -574,8 +689,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const addProjectBtn = document.getElementById('addProject');
     if (addProjectBtn) {
         addProjectBtn.addEventListener('click', function() {
-            const modal = new bootstrap.Modal(document.getElementById('addProjectModal'));
-            modal.show();
+            // Redirect to project creation form instead of showing modal
+            window.location.href = '/admin/projects/create';
         });
     }
 
@@ -602,35 +717,142 @@ document.addEventListener('DOMContentLoaded', function() {
             const layoutId = this.getAttribute('data-layout-id');
             const itemId = this.getAttribute('data-item-id');
             
-            // Get current item data
+            // Get current item data - need to fetch full HTML content via API
             const tile = this.closest('.grid-item');
             const title = tile.querySelector('.tile-title').textContent.trim();
-            const content = tile.querySelector('.tile-text-preview').textContent.trim();
             
             // Populate modal
             document.getElementById('editLayoutId').value = layoutId;
             document.getElementById('editItemId').value = itemId;
             document.getElementById('editTitle').value = title;
-            document.getElementById('editContent').value = content;
             
-            updateContentLength();
+            // Change modal title for editing
+            document.querySelector('#editTextModal .modal-title').textContent = 'Edit Text Tile';
+            
+            // Fetch full HTML content from API
+            if (itemId) {
+                fetch('/api/layout/' + layoutId)
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success && data.data && data.data.content) {
+                            document.getElementById('editContentEditor').innerHTML = data.data.content;
+                        } else {
+                            // Fallback to text content from preview
+                            const textContent = tile.querySelector('.tile-text-preview').textContent.trim();
+                            document.getElementById('editContentEditor').innerHTML = '<p>' + textContent + '</p>';
+                        }
+                        updateModalContentLength();
+                    })
+                    .catch(error => {
+                        console.error('Error fetching content:', error);
+                        // Fallback to text content from preview
+                        const textContent = tile.querySelector('.tile-text-preview').textContent.trim();
+                        document.getElementById('editContentEditor').innerHTML = '<p>' + textContent + '</p>';
+                        updateModalContentLength();
+                    });
+            } else {
+                // Creating new tile
+                document.getElementById('editContentEditor').innerHTML = '';
+                updateModalContentLength();
+            }
+            
             const modal = new bootstrap.Modal(document.getElementById('editTextModal'));
             modal.show();
         });
     });
 
-    // Content length counter
-    const contentField = document.getElementById('editContent');
-    const lengthCounter = document.getElementById('contentLength');
+    // Edit layout buttons for projects
+    document.querySelectorAll('.edit-layout').forEach(button => {
+        button.addEventListener('click', function() {
+            const projectId = this.getAttribute('data-project-id');
+            window.location.href = '/admin/layout?page=project&id=' + projectId;
+        });
+    });
+
+    // Edit info buttons for projects
+    document.querySelectorAll('.edit-info').forEach(button => {
+        button.addEventListener('click', function() {
+            const projectId = this.getAttribute('data-project-id');
+            window.location.href = '/admin/projects/' + projectId + '/edit';
+        });
+    });
+
+    // HTML Editor functionality for modal
+    const modalEditor = document.getElementById('editContentEditor');
+    const modalHiddenTextarea = document.getElementById('editContent');
+    const modalLengthCounter = document.getElementById('contentLength');
     
-    function updateContentLength() {
-        if (contentField && lengthCounter) {
-            lengthCounter.textContent = contentField.value.length;
+    // Toolbar buttons
+    const modalBoldBtn = document.getElementById('modalBoldBtn');
+    const modalItalicBtn = document.getElementById('modalItalicBtn');
+    const modalUnderlineBtn = document.getElementById('modalUnderlineBtn');
+    const modalUlBtn = document.getElementById('modalUlBtn');
+    const modalOlBtn = document.getElementById('modalOlBtn');
+    const modalH2Btn = document.getElementById('modalH2Btn');
+    const modalH3Btn = document.getElementById('modalH3Btn');
+    const modalPBtn = document.getElementById('modalPBtn');
+    
+    // Modal editor functionality
+    function updateModalHiddenField() {
+        if (modalEditor && modalHiddenTextarea && modalLengthCounter) {
+            modalHiddenTextarea.value = modalEditor.innerHTML;
+            
+            // Update character counter (count text only, not HTML)
+            const textContent = modalEditor.textContent || '';
+            modalLengthCounter.textContent = textContent.length.toString();
         }
     }
     
-    if (contentField) {
-        contentField.addEventListener('input', updateContentLength);
+    function updateModalContentLength() {
+        updateModalHiddenField();
+    }
+    
+    // Modal editor event handlers
+    if (modalEditor) {
+        modalEditor.addEventListener('input', updateModalHiddenField);
+        modalEditor.addEventListener('paste', function(e) {
+            e.preventDefault();
+            const text = e.clipboardData.getData('text/plain');
+            document.execCommand('insertText', false, text);
+        });
+    }
+    
+    // Modal toolbar functionality
+    function execModalCommand(command, value = null) {
+        document.execCommand(command, false, value);
+        modalEditor.focus();
+        updateModalHiddenField();
+    }
+    
+    if (modalBoldBtn) modalBoldBtn.addEventListener('click', () => execModalCommand('bold'));
+    if (modalItalicBtn) modalItalicBtn.addEventListener('click', () => execModalCommand('italic'));
+    if (modalUnderlineBtn) modalUnderlineBtn.addEventListener('click', () => execModalCommand('underline'));
+    if (modalUlBtn) modalUlBtn.addEventListener('click', () => execModalCommand('insertUnorderedList'));
+    if (modalOlBtn) modalOlBtn.addEventListener('click', () => execModalCommand('insertOrderedList'));
+    if (modalH2Btn) modalH2Btn.addEventListener('click', () => execModalCommand('formatBlock', '<h2>'));
+    if (modalH3Btn) modalH3Btn.addEventListener('click', () => execModalCommand('formatBlock', '<h3>'));
+    if (modalPBtn) modalPBtn.addEventListener('click', () => execModalCommand('formatBlock', '<p>'));
+    
+    // Keyboard shortcuts for modal editor
+    if (modalEditor) {
+        modalEditor.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch (e.key) {
+                    case 'b':
+                        e.preventDefault();
+                        execModalCommand('bold');
+                        break;
+                    case 'i':
+                        e.preventDefault();
+                        execModalCommand('italic');
+                        break;
+                    case 'u':
+                        e.preventDefault();
+                        execModalCommand('underline');
+                        break;
+                }
+            }
+        });
     }
 
     // Save text changes
@@ -638,37 +860,82 @@ document.addEventListener('DOMContentLoaded', function() {
     if (saveTextChangesBtn) {
         saveTextChangesBtn.addEventListener('click', function() {
             const layoutIdField = document.getElementById('editLayoutId');
+            const itemIdField = document.getElementById('editItemId');
             const titleField = document.getElementById('editTitle');
+            const contentEditor = document.getElementById('editContentEditor');
             const contentField = document.getElementById('editContent');
             
-            if (!layoutIdField || !titleField || !contentField) {
+            if (!layoutIdField || !titleField || !contentEditor || !contentField) {
                 console.error('Required form fields not found');
                 return;
             }
             
-            const layoutId = layoutIdField.value;
-            const title = titleField.value;
-            const content = contentField.value;
+            // Update hidden field with HTML content
+            updateModalHiddenField();
             
-            if (content.length < 3) {
+            const layoutId = layoutIdField.value;
+            const itemId = itemIdField.value;
+            const title = titleField.value;
+            const htmlContent = contentEditor.innerHTML;
+            const textContent = contentEditor.textContent || contentEditor.innerText || '';
+            
+            if (!title.trim()) {
+                alert('Title is required');
+                return;
+            }
+            
+            if (textContent.length < 3) {
                 alert('Content must be at least 3 characters long');
                 return;
             }
             
-            if (content.length > 10000) {
+            if (textContent.length > 10000) {
                 alert('Content must not exceed 10000 characters');
                 return;
             }
             
-            // Send update request
-            fetch('/api/layout/' + layoutId, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
+            const isCreating = !layoutId || layoutId === '';
+            const currentPage = '<?= $currentPage ?? 'home' ?>';
+            const currentProjectId = '<?= $currentProjectId ?? 0 ?>';
+            
+            if (isCreating) {
+                // Create new text tile
+                const createData = {
+                    title: title,
+                    content: htmlContent,
+                    page: currentPage,
+                    parentitemid: currentProjectId
+                };
+                
+                fetch('/admin/layout/store-text', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(createData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        location.reload();
+                    } else {
+                        alert('Error creating text tile: ' + (data.message || 'Unknown error'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Error creating text tile:', error);
+                    alert('Error creating text tile');
+                });
+            } else {
+                // Update existing text tile
+                fetch('/api/layout/' + layoutId, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
                 body: JSON.stringify({
                     title: title,
-                    content: content
+                    content: htmlContent
                 })
             })
             .then(response => response.json())
@@ -687,6 +954,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 console.error('Error updating text:', error);
                 alert('An error occurred while updating the text');
             });
+            }
         });
     }
 });

@@ -313,4 +313,31 @@ class Layout extends Model
             return false;
         }
     }
+    
+    /**
+     * Remove layout entries for a specific image
+     *
+     * @param int $imageId Image ID
+     * @return bool Success status
+     */
+    public function removeImageTiles($imageId)
+    {
+        try {
+            // Find all layout entries for this specific image
+            $sql = "SELECT id FROM {$this->table} 
+                    WHERE itemtype = 'image' AND itemid = ?";
+            
+            $layoutItems = $this->db->fetchAll($sql, [$imageId]);
+            
+            foreach ($layoutItems as $layoutItem) {
+                $this->deleteLayoutEntry($layoutItem['id']);
+            }
+            
+            return true;
+            
+        } catch (\Exception $e) {
+            error_log("Remove image tiles error: " . $e->getMessage());
+            return false;
+        }
+    }
 }

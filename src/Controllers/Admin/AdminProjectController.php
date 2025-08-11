@@ -219,14 +219,24 @@ class AdminProjectController extends Controller
                 }
             }
 
+            // Add the project to the homepage layout automatically
+            $layoutModel = $this->model('Layout');
+            $layoutId = $layoutModel->add(0, 'project', $projectId); // 0 = homepage
+            
+            if ($layoutId) {
+                error_log("Project added to homepage layout successfully with layout ID: " . $layoutId);
+            } else {
+                error_log("Failed to add project to homepage layout");
+            }
+
             // Commit de la transaction - tout s'est bien passé
             $this->db->commit();
 
             // Message de succès
             if (!empty($uploadedImages)) {
-                $this->flash('success', 'Project created successfully with ' . count($uploadedImages) . ' images');
+                $this->flash('success', 'Project created successfully with ' . count($uploadedImages) . ' images and added to homepage');
             } else {
-                $this->flash('success', 'Project created successfully');
+                $this->flash('success', 'Project created successfully and added to homepage');
             }
 
             // Rediriger vers l'édition du projet pour permettre l'ajout d'images si nécessaire

@@ -182,10 +182,22 @@ class AdminLayoutController extends Controller
     {
         try {
             $data = $request->body();
+            $isAjax = $request->header('Content-Type') === 'application/json' || 
+                     $request->header('Accept') === 'application/json' ||
+                     $request->header('X-Requested-With') === 'XMLHttpRequest';
             
             // Validate required fields
             if (empty($data['title']) || empty($data['content']) || !isset($data['parentitemid'])) {
-                $this->flash('error', 'Title, content, and parent ID are required');
+                $errorMessage = 'Title, content, and parent ID are required';
+                
+                if ($isAjax) {
+                    return (new Response())->json([
+                        'success' => false,
+                        'message' => $errorMessage
+                    ]);
+                }
+                
+                $this->flash('error', $errorMessage);
                 return $this->redirect('/admin/layout/create-text?' . http_build_query([
                     'page' => $data['page'] ?? 'home',
                     'id' => $data['parentitemid'] ?? 0
@@ -206,7 +218,16 @@ class AdminLayoutController extends Controller
             
             if (!$textId) {
                 $errors = $this->itemModel->getErrors();
-                $this->flash('error', 'Failed to create text item: ' . implode(', ', $errors));
+                $errorMessage = 'Failed to create text item: ' . implode(', ', $errors);
+                
+                if ($isAjax) {
+                    return (new Response())->json([
+                        'success' => false,
+                        'message' => $errorMessage
+                    ]);
+                }
+                
+                $this->flash('error', $errorMessage);
                 return $this->redirect('/admin/layout/create-text?' . http_build_query([
                     'page' => $data['page'] ?? 'home',
                     'id' => $parentId
@@ -217,12 +238,32 @@ class AdminLayoutController extends Controller
             $layoutId = $this->layoutModel->add($parentId, 'text', $textId);
             
             if ($layoutId) {
-                $this->flash('success', 'Text tile added successfully');
+                $successMessage = 'Text tile added successfully';
+                
+                if ($isAjax) {
+                    return (new Response())->json([
+                        'success' => true,
+                        'message' => $successMessage,
+                        'textId' => $textId,
+                        'layoutId' => $layoutId
+                    ]);
+                }
+                
+                $this->flash('success', $successMessage);
             } else {
-                $this->flash('error', 'Text item created but failed to add to layout');
+                $errorMessage = 'Text item created but failed to add to layout';
+                
+                if ($isAjax) {
+                    return (new Response())->json([
+                        'success' => false,
+                        'message' => $errorMessage
+                    ]);
+                }
+                
+                $this->flash('error', $errorMessage);
             }
             
-            // Redirect back to layout management
+            // Redirect back to layout management (non-AJAX requests only)
             $redirectParams = ['page' => $data['page'] ?? 'home'];
             if ($parentId > 0) {
                 $redirectParams['id'] = $parentId;
@@ -232,7 +273,20 @@ class AdminLayoutController extends Controller
             
         } catch (\Exception $e) {
             error_log("Admin layout store text error: " . $e->getMessage());
-            $this->flash('error', 'An error occurred while creating the text tile');
+            $errorMessage = 'An error occurred while creating the text tile';
+            
+            $isAjax = $request->header('Content-Type') === 'application/json' || 
+                     $request->header('Accept') === 'application/json' ||
+                     $request->header('X-Requested-With') === 'XMLHttpRequest';
+            
+            if ($isAjax) {
+                return (new Response())->json([
+                    'success' => false,
+                    'message' => $errorMessage
+                ]);
+            }
+            
+            $this->flash('error', $errorMessage);
             return $this->redirect('/admin/layout');
         }
     }

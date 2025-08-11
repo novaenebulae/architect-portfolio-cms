@@ -259,9 +259,27 @@ class Image extends Model
                 return false;
             }
 
+            // Start a transaction to ensure both operations succeed
+            $this->db->beginTransaction();
+
             // Delete the database record using Database.php method
-            return $this->db->delete($this->table, 'id = ?', [$imageId]) > 0;
+            $deleteResult = $this->db->delete($this->table, 'id = ?', [$imageId]);
+            
+            if ($deleteResult > 0) {
+                // Remove any layout entries for this image
+                $layoutModel = new \Models\Layout($this->db);
+                $layoutModel->removeImageTiles($imageId);
+                
+                $this->db->commit();
+                return true;
+            } else {
+                $this->db->rollback();
+                return false;
+            }
         } catch (PDOException $e) {
+            if ($this->db->getPdo()->inTransaction()) {
+                $this->db->rollback();
+            }
             error_log("Failed to delete image record: " . $e->getMessage());
             return false;
         }

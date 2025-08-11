@@ -103,7 +103,7 @@ class AdminController extends Controller
     public function dashboard(Request $request)
     {
         // Get projects count
-        $projectsCount = $this->itemModel->count('itemtype = ?', ['project']);
+        $projectsCount = $this->itemModel->count('itemtype != ?', ['text']);
 
         // Get layout items count
         $layoutCount = $this->layoutModel->count();
