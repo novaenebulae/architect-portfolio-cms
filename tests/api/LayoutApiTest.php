@@ -5,6 +5,9 @@
  * Tests the Layout API endpoints
  */
 
+use Core\Database;
+use Models\User;
+
 define('APP_ROOT', dirname(__DIR__, 2));
 
 require_once APP_ROOT . '/config/app.php';
@@ -70,8 +73,8 @@ class LayoutApiTest {
      */
     private function getAuthToken() {
         // For testing purposes, we'll get a token directly from the database
-        $db = new \Core\Database();
-        $userModel = new \Models\User($db);
+        $db = new Database();
+        $userModel = new User($db);
         
         // Get admin user
         $user = $userModel->findByEmail('admin@example.com');

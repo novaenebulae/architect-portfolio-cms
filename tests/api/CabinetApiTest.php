@@ -5,6 +5,10 @@
  * Tests the Cabinet API endpoints
  */
 
+use Core\Config;
+use Core\Database;
+use Models\User;
+
 define('APP_ROOT', dirname(__DIR__, 2));
 
 // Include test classes
@@ -43,10 +47,10 @@ class CabinetApiTest {
      */
     public function __construct() {
         // Charger la configuration
-        \Core\Config::load(APP_ROOT . '/config');
+        Config::load(APP_ROOT . '/config');
 
         // Set base URL from config or default to localhost
-        $this->baseUrl = \Core\Config::get('app.url', 'http://localhost');
+        $this->baseUrl = Config::get('app.url', 'http://localhost');
         $this->baseUrl .= '/api';
 
         echo "Cabinet API Test initialized with base URL: {$this->baseUrl}\n";
@@ -66,8 +70,8 @@ class CabinetApiTest {
     private function getAuthToken() {
         // For testing purposes, we'll get a token directly from the database
         try {
-            $db = new \Core\Database();
-            $userModel = new \Models\User($db);
+            $db = new Database();
+            $userModel = new User($db);
 
             // Get admin user
             $user = $userModel->findByEmail('admin@example.com');

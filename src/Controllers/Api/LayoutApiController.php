@@ -1,11 +1,13 @@
 <?php
 namespace Controllers\Api;
 
+use Core\ApiResponse;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
-use Models\Layout;
 use Models\Item;
+use Models\Layout;
+use Validators\LayoutValidator;
 
 /**
  * Layout API Controller
@@ -91,7 +93,7 @@ class LayoutApiController extends Controller
         // Check authentication for protected endpoints
         if (isset($this->currentRoute['middleware']) && in_array('auth', $this->currentRoute['middleware'])) {
             if (!$this->isAuthenticated($request)) {
-                return \Core\ApiResponse::makeUnauthorized('Authentication required');
+                return ApiResponse::makeUnauthorized('Authentication required');
             }
         }
         
@@ -102,7 +104,7 @@ class LayoutApiController extends Controller
         $layout = $this->layoutModel->getHierarchy($parentItemId);
         
         // Create API response with metadata
-        $response = \Core\ApiResponse::makeSuccess($layout);
+        $response = ApiResponse::makeSuccess($layout);
         $response->setMeta([
             'parentItemId' => $parentItemId
         ]);
@@ -122,7 +124,7 @@ class LayoutApiController extends Controller
         // Check authentication for protected endpoints
         if (isset($this->currentRoute['middleware']) && in_array('auth', $this->currentRoute['middleware'])) {
             if (!$this->isAuthenticated($request)) {
-                return \Core\ApiResponse::makeUnauthorized('Authentication required');
+                return ApiResponse::makeUnauthorized('Authentication required');
             }
         }
         
@@ -130,14 +132,14 @@ class LayoutApiController extends Controller
         $id = $request->getRouteParam('id');
         
         if (!$id) {
-            return \Core\ApiResponse::makeError('Layout ID is required', ['id' => 'Layout ID is required'], 400);
+            return ApiResponse::makeError('Layout ID is required', ['id' => 'Layout ID is required'], 400);
         }
         
         // Get layout element
         $layoutItem = $this->layoutModel->find($id);
         
         if (!$layoutItem) {
-            return \Core\ApiResponse::makeNotFound('Layout element not found');
+            return ApiResponse::makeNotFound('Layout element not found');
         }
         
         // Get associated content if it's a project
@@ -155,7 +157,7 @@ class LayoutApiController extends Controller
         }
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($layoutItem);
+        return ApiResponse::makeSuccess($layoutItem);
     }
     
     /**
@@ -169,29 +171,29 @@ class LayoutApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
         }
         
         // Validate layout data
-        $validator = new \Validators\LayoutValidator();
+        $validator = new LayoutValidator();
         $validationResult = $validator->validateCreate($body);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Check for circular dependency
         if (isset($body['parentitemid']) && $body['parentitemid'] > 0) {
             $circularCheck = $validator->checkCircularDependency($body['itemid'], $body['parentitemid']);
             if (!$circularCheck['valid']) {
-                return \Core\ApiResponse::makeValidationError($circularCheck['errors'], 'Circular dependency detected');
+                return ApiResponse::makeValidationError($circularCheck['errors'], 'Circular dependency detected');
             }
         }
         
@@ -205,14 +207,14 @@ class LayoutApiController extends Controller
         $layoutId = $this->layoutModel->addToLayout($itemId, $itemType, $parentItemId, $sortOrder);
         
         if (!$layoutId) {
-            return \Core\ApiResponse::makeServerError('Failed to create layout element');
+            return ApiResponse::makeServerError('Failed to create layout element');
         }
         
         // Get the created layout element
         $layoutItem = $this->layoutModel->find($layoutId);
         
         // Return API response
-        return \Core\ApiResponse::makeCreated($layoutItem, 'Layout element created successfully');
+        return ApiResponse::makeCreated($layoutItem, 'Layout element created successfully');
     }
     
     /**
@@ -226,43 +228,43 @@ class LayoutApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get layout ID from route parameter
         $id = $request->getRouteParam('id');
         
         if (!$id) {
-            return \Core\ApiResponse::makeError('Layout ID is required', ['id' => 'Layout ID is required'], 400);
+            return ApiResponse::makeError('Layout ID is required', ['id' => 'Layout ID is required'], 400);
         }
         
         // Get layout element
         $layoutItem = $this->layoutModel->find($id);
         
         if (!$layoutItem) {
-            return \Core\ApiResponse::makeNotFound('Layout element not found');
+            return ApiResponse::makeNotFound('Layout element not found');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
         }
         
         // Validate layout data
-        $validator = new \Validators\LayoutValidator();
+        $validator = new LayoutValidator();
         $validationResult = $validator->validateUpdate($body, $id);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Check for circular dependency if parent is being changed
         if (isset($body['parentitemid']) && $body['parentitemid'] != $layoutItem['parentitemid']) {
             $circularCheck = $validator->checkCircularDependency($id, $body['parentitemid']);
             if (!$circularCheck['valid']) {
-                return \Core\ApiResponse::makeValidationError($circularCheck['errors'], 'Circular dependency detected');
+                return ApiResponse::makeValidationError($circularCheck['errors'], 'Circular dependency detected');
             }
         }
         
@@ -289,14 +291,14 @@ class LayoutApiController extends Controller
         $updated = $this->layoutModel->update($id, $updateData);
         
         if (!$updated) {
-            return \Core\ApiResponse::makeServerError('Failed to update layout element');
+            return ApiResponse::makeServerError('Failed to update layout element');
         }
         
         // Get the updated layout element
         $layoutItem = $this->layoutModel->find($id);
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($layoutItem, 'Layout element updated successfully');
+        return ApiResponse::makeSuccess($layoutItem, 'Layout element updated successfully');
     }
     
     /**
@@ -310,21 +312,21 @@ class LayoutApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get layout ID from route parameter
         $id = $request->getRouteParam('id');
         
         if (!$id) {
-            return \Core\ApiResponse::makeError('Layout ID is required', ['id' => 'Layout ID is required'], 400);
+            return ApiResponse::makeError('Layout ID is required', ['id' => 'Layout ID is required'], 400);
         }
         
         // Get layout element
         $layoutItem = $this->layoutModel->find($id);
         
         if (!$layoutItem) {
-            return \Core\ApiResponse::makeNotFound('Layout element not found');
+            return ApiResponse::makeNotFound('Layout element not found');
         }
         
         // Check if it has children
@@ -344,11 +346,11 @@ class LayoutApiController extends Controller
         $deleted = $this->layoutModel->removeFromLayout($id);
         
         if (!$deleted) {
-            return \Core\ApiResponse::makeServerError('Failed to delete layout element');
+            return ApiResponse::makeServerError('Failed to delete layout element');
         }
         
         // Return API response
-        return \Core\ApiResponse::makeNoContent();
+        return ApiResponse::makeNoContent();
     }
     
     /**
@@ -362,14 +364,14 @@ class LayoutApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body || !isset($body['items']) || !is_array($body['items'])) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['items' => 'Items array is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['items' => 'Items array is required'], 400);
         }
         
         // Get parent item ID from query parameter or body
@@ -378,24 +380,24 @@ class LayoutApiController extends Controller
             : (int)$request->query('parentItemId', 0);
         
         // Validate reorder data
-        $validator = new \Validators\LayoutValidator();
+        $validator = new LayoutValidator();
         $validationResult = $validator->validateReorder($body['items'], $parentItemId);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Reorder items
         $reordered = $this->layoutModel->reorderItems($parentItemId, $body['items']);
         
         if (!$reordered) {
-            return \Core\ApiResponse::makeServerError('Failed to reorder layout elements');
+            return ApiResponse::makeServerError('Failed to reorder layout elements');
         }
         
         // Get the updated layout
         $layout = $this->layoutModel->getHierarchy($parentItemId);
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($layout, 'Layout elements reordered successfully');
+        return ApiResponse::makeSuccess($layout, 'Layout elements reordered successfully');
     }
 }

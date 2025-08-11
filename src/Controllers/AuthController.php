@@ -5,6 +5,7 @@ use Core\Auth;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
+use Exception;
 use Models\User;
 use Validators\EmailValidator;
 
@@ -115,7 +116,7 @@ class AuthController extends Controller
 
             return $this->redirect('/auth/login');
 
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Handle specific error cases
             if (strpos($e->getMessage(), 'User not found') !== false) {
                 $this->flash('error', 'No account found with this email address');
@@ -203,7 +204,7 @@ class AuthController extends Controller
             // Redirect to admin dashboard
             return $this->redirect('/admin');
             
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->flash('error', 'An error occurred during verification: ' . $e->getMessage());
             error_log('Verification error: ' . $e->getMessage());
             return $this->redirect('/auth/login');
@@ -230,7 +231,7 @@ class AuthController extends Controller
                 $this->flash('error', 'An error occurred during logout');
                 error_log('Logout failed');
             }
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Log the error but still redirect to login page
             $this->flash('error', 'An error occurred during logout');
             error_log('Logout error: ' . $e->getMessage());

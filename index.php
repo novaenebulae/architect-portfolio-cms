@@ -7,6 +7,10 @@
  */
 
 // Define the application root directory
+use Core\Database;
+use Core\Request;
+use Core\Router;
+
 define('APP_ROOT', __DIR__);
 
 // === CONFIGURATION DES LOGS (AJOUT) ===
@@ -148,15 +152,15 @@ try {
     error_log("Extension PDO SQLite disponible");
 
     // Initialize the database connection
-    $db = new \Core\Database($config['database']);
+    $db = new Database($config['database']);
     error_log("Connexion base de données initialisée");
 
     // Initialize the router
-    $router = new \Core\Router($config['routes']);
+    $router = new Router($config['routes']);
     error_log("Router initialisé");
 
     // Process the request
-    $request = new \Core\Request();
+    $request = new Request();
     error_log("Request créée: " . $request->getMethod() . " " . $request->getPath());
 
     // Route the request

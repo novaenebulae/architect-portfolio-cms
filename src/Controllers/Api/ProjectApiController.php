@@ -1,11 +1,13 @@
 <?php
 namespace Controllers\Api;
 
+use Core\ApiResponse;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
 use Models\Item;
 use Models\Layout;
+use Validators\ProjectValidator;
 
 /**
  * Project API Controller
@@ -91,7 +93,7 @@ class ProjectApiController extends Controller
         // Check authentication for protected endpoints
         if (isset($this->currentRoute['middleware']) && in_array('auth', $this->currentRoute['middleware'])) {
             if (!$this->isAuthenticated($request)) {
-                return \Core\ApiResponse::makeUnauthorized('Authentication required');
+                return ApiResponse::makeUnauthorized('Authentication required');
             }
         }
         
@@ -129,7 +131,7 @@ class ProjectApiController extends Controller
         }
         
         // Create API response with pagination and filters
-        $response = \Core\ApiResponse::makeSuccess($projects);
+        $response = ApiResponse::makeSuccess($projects);
         $response->addPagination($total, $limit, $offset);
         $response->addFilters([
             'itemtype' => $itemType,
@@ -152,7 +154,7 @@ class ProjectApiController extends Controller
         // Check authentication for protected endpoints
         if (isset($this->currentRoute['middleware']) && in_array('auth', $this->currentRoute['middleware'])) {
             if (!$this->isAuthenticated($request)) {
-                return \Core\ApiResponse::makeUnauthorized('Authentication required');
+                return ApiResponse::makeUnauthorized('Authentication required');
             }
         }
         
@@ -160,14 +162,14 @@ class ProjectApiController extends Controller
         $id = $request->getRouteParam('id');
         
         if (!$id) {
-            return \Core\ApiResponse::makeError('Project ID is required', ['id' => 'Project ID is required'], 400);
+            return ApiResponse::makeError('Project ID is required', ['id' => 'Project ID is required'], 400);
         }
         
         // Get project
         $project = $this->itemModel->getProject($id);
         
         if (!$project) {
-            return \Core\ApiResponse::makeNotFound('Project not found');
+            return ApiResponse::makeNotFound('Project not found');
         }
         
         // Parse metadata if present
@@ -177,68 +179,7 @@ class ProjectApiController extends Controller
         $layoutEntries = $this->itemModel->getLayoutEntries($id);
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess(array_merge($project, ['layout_entries' => $layoutEntries]));
-    }
-    
-    /**
-     * Create a new project
-     * POST /api/projects
-     *
-     * @param Request $request Request object
-     * @return Response
-     */
-    public function store(Request $request)
-    {
-        // Check authentication
-        if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
-        }
-        
-        // Get request body
-        $body = $request->body();
-        
-        if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
-        }
-        
-        // Validate project data
-        $validator = new \Validators\ProjectValidator();
-        $validationResult = $validator->validateCreate($body);
-        
-        if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
-        }
-        
-        // Process metadata if present
-        if (isset($body['metadata']) && is_array($body['metadata'])) {
-            $body['metadata'] = json_encode($body['metadata']);
-        }
-        
-        // Sanitize content if present
-        if (isset($body['content'])) {
-            $body['content'] = $validator->sanitizeContent($body['content']);
-        }
-        
-        // Create project
-        $projectId = $this->itemModel->createProject($body);
-        
-        if (!$projectId) {
-            return \Core\ApiResponse::makeServerError('Failed to create project');
-        }
-        
-        // Add to layout if specified
-        if (isset($body['add_to_layout']) && $body['add_to_layout']) {
-            $parentId = isset($body['parent_item_id']) ? (int)$body['parent_item_id'] : 0;
-            $sortOrder = isset($body['sort_order']) ? (int)$body['sort_order'] : null;
-            $this->layoutModel->addToLayout($projectId, 'project', $parentId, $sortOrder);
-        }
-        
-        // Get the created project
-        $project = $this->itemModel->getProject($projectId);
-        $project = $this->itemModel->parseMetadata($project);
-        
-        // Return API response
-        return \Core\ApiResponse::makeCreated($project, 'Project created successfully');
+        return ApiResponse::makeSuccess(array_merge($project, ['layout_entries' => $layoutEntries]));
     }
     
     /**
@@ -252,36 +193,36 @@ class ProjectApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get project ID from route parameter
         $id = $request->getRouteParam('id');
         
         if (!$id) {
-            return \Core\ApiResponse::makeError('Project ID is required', ['id' => 'Project ID is required'], 400);
+            return ApiResponse::makeError('Project ID is required', ['id' => 'Project ID is required'], 400);
         }
         
         // Get project
         $project = $this->itemModel->getProject($id);
         
         if (!$project) {
-            return \Core\ApiResponse::makeNotFound('Project not found');
+            return ApiResponse::makeNotFound('Project not found');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
         }
         
         // Validate project data
-        $validator = new \Validators\ProjectValidator();
+        $validator = new ProjectValidator();
         $validationResult = $validator->validateUpdate($body, $id);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Process metadata if present
@@ -298,7 +239,7 @@ class ProjectApiController extends Controller
         $updated = $this->itemModel->updateProject($id, $body);
         
         if (!$updated) {
-            return \Core\ApiResponse::makeServerError('Failed to update project');
+            return ApiResponse::makeServerError('Failed to update project');
         }
         
         // Update layout if specified
@@ -313,7 +254,7 @@ class ProjectApiController extends Controller
         $project = $this->itemModel->parseMetadata($project);
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($project, 'Project updated successfully');
+        return ApiResponse::makeSuccess($project, 'Project updated successfully');
     }
     
     /**
@@ -327,21 +268,21 @@ class ProjectApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get project ID from route parameter
         $id = $request->getRouteParam('id');
         
         if (!$id) {
-            return \Core\ApiResponse::makeError('Project ID is required', ['id' => 'Project ID is required'], 400);
+            return ApiResponse::makeError('Project ID is required', ['id' => 'Project ID is required'], 400);
         }
         
         // Get project
         $project = $this->itemModel->getProject($id);
         
         if (!$project) {
-            return \Core\ApiResponse::makeNotFound('Project not found');
+            return ApiResponse::makeNotFound('Project not found');
         }
         
         // Remove from layout
@@ -354,53 +295,12 @@ class ProjectApiController extends Controller
         $deleted = $this->itemModel->deleteProject($id);
         
         if (!$deleted) {
-            return \Core\ApiResponse::makeServerError('Failed to delete project');
+            return ApiResponse::makeServerError('Failed to delete project');
         }
         
         // Return API response
-        return \Core\ApiResponse::makeNoContent();
+        return ApiResponse::makeNoContent();
     }
     
-    /**
-     * Duplicate a project
-     * POST /api/projects/{id}/duplicate
-     *
-     * @param Request $request Request object
-     * @return Response
-     */
-    public function duplicate(Request $request)
-    {
-        // Check authentication
-        if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
-        }
-        
-        // Get project ID from route parameter
-        $id = $request->getRouteParam('id');
-        
-        if (!$id) {
-            return \Core\ApiResponse::makeError('Project ID is required', ['id' => 'Project ID is required'], 400);
-        }
-        
-        // Get project
-        $project = $this->itemModel->getProject($id);
-        
-        if (!$project) {
-            return \Core\ApiResponse::makeNotFound('Project not found');
-        }
-        
-        // Duplicate project
-        $newProjectId = $this->itemModel->duplicate($id);
-        
-        if (!$newProjectId) {
-            return \Core\ApiResponse::makeServerError('Failed to duplicate project');
-        }
-        
-        // Get the duplicated project
-        $newProject = $this->itemModel->getProject($newProjectId);
-        $newProject = $this->itemModel->parseMetadata($newProject);
-        
-        // Return API response
-        return \Core\ApiResponse::makeCreated($newProject, 'Project duplicated successfully');
-    }
+
 }

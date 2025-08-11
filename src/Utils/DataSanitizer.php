@@ -1,6 +1,8 @@
 <?php
 namespace Utils;
 
+use DOMDocument;
+
 /**
  * Data Sanitizer
  * 
@@ -90,7 +92,7 @@ class DataSanitizer
         $html = preg_replace('/<([^>]*)\s+style\s*=\s*["\'][^"\']*["\']([^>]*)>/i', '<$1$2>', $html);
         
         // Process each tag to only allow specific attributes
-        $dom = new \DOMDocument();
+        $dom = new DOMDocument();
         
         // Suppress errors for malformed HTML
         libxml_use_internal_errors(true);
@@ -116,7 +118,7 @@ class DataSanitizer
     /**
      * Process DOM elements to remove disallowed attributes
      *
-     * @param \DOMDocument $dom DOM document
+     * @param DOMDocument $dom DOM document
      * @return void
      */
     protected function processElements($dom)

@@ -35,18 +35,21 @@
     <?php else: ?>
         <div class="row">
             <div class="col-md-8">
-                <div class="card">
+                <!-- Project Form -->
+                <div class="card mb-4">
+                    <div class="card-header">
+                        <h5 class="mb-0"><?= isset($project) ? 'Project Information' : 'New Project' ?></h5>
+                    </div>
                     <div class="card-body">
                         <?php
                         $isEdit = isset($project);
-                        // CORRECTION: Revenir aux routes existantes
                         if ($isEdit) {
                             $formAction = "/admin/projects/{$this->escape($project['id'])}/edit";
                         } else {
                             $formAction = "/admin/projects/create";
                         }
                         ?>
-                        <form action="<?= $formAction ?>" method="POST" enctype="multipart/form-data">
+                        <form action="<?= $formAction ?>" method="POST">
                             <?= $this->csrf() ?>
 
                             <div class="mb-3">
@@ -93,24 +96,6 @@
                                 <div class="form-text">Enter additional project details in JSON format.</div>
                             </div>
 
-                            <div class="mb-3">
-                                <label for="coverimage" class="form-label">Cover Image</label>
-                                <?php if ($isEdit && !empty($project['coverimagepath'])): ?>
-                                    <div class="mb-2">
-                                        <img src="<?= $this->escape($project['coverimagepath']) ?>" alt="Current cover image" class="img-thumbnail" style="max-width: 200px;">
-                                        <div class="form-text">Current cover image</div>
-                                    </div>
-                                <?php endif; ?>
-                                <input class="form-control" type="file" id="coverimage" name="coverimage" accept="image/*">
-                                <div class="form-text">
-                                    <?php if ($isEdit): ?>
-                                        Upload a new image to replace the current one. Leave empty to keep the current image.
-                                    <?php else: ?>
-                                        Recommended size: 1200x800px. Will be automatically converted to WebP format.
-                                    <?php endif; ?>
-                                </div>
-                            </div>
-
                             <div class="d-grid gap-2 d-md-flex justify-content-md-end">
                                 <?php if ($isEdit): ?>
                                     <a href="/admin/projects" class="btn btn-outline-secondary me-md-2">Cancel</a>
@@ -123,6 +108,107 @@
                         </form>
                     </div>
                 </div>
+
+                <!-- Gallery Section (only in edit mode) -->
+                <?php if ($isEdit): ?>
+                    <!-- Current Featured Image Display -->
+                    <?php if (!empty($project['featured_image']) && isset($project['featured_image']['urls'])): ?>
+                        <div class="card mb-4">
+                            <div class="card-header">
+                                <h5 class="mb-0">Current Featured Image</h5>
+                            </div>
+                            <div class="card-body text-center">
+                                <img src="<?= $this->escape($project['featured_image']['urls']['medium']) ?>"
+                                     alt="Featured image"
+                                     class="img-fluid"
+                                     style="max-height: 300px;">
+                                <p class="mt-2 text-muted"><?= $this->escape($project['featured_image']['original_name']) ?></p>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <!-- Upload Form -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h5 class="mb-0">Upload Images</h5>
+                        </div>
+                        <div class="card-body">
+                            <form id="upload-form" enctype="multipart/form-data">
+                                <div class="mb-3">
+                                    <input type="file"
+                                           id="images"
+                                           name="images[]"
+                                           multiple
+                                           accept="image/*"
+                                           class="form-control">
+                                    <div class="form-text">Select up to 5 images (JPEG, PNG, GIF, WebP). The first image will be set as featured automatically if none exists.</div>
+                                </div>
+                                <button type="submit" class="btn btn-primary">Upload Images</button>
+                            </form>
+                            <div id="upload-progress" class="mt-3" style="display: none;">
+                                <div class="progress">
+                                    <div class="progress-bar" role="progressbar" style="width: 0"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gallery Grid -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Gallery Images</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="gallery-container">
+                                <?php if (empty($images)): ?>
+                                    <p class="text-muted text-center">
+                                        This project doesn't have any gallery images yet. Use the form above to upload images.
+                                    </p>
+                                <?php else: ?>
+                                    <div class="row" id="image-grid">
+                                        <?php foreach ($images as $image): ?>
+                                            <div class="col-md-4 col-lg-3 mb-4" data-image-id="<?= $image['id'] ?>">
+                                                <div class="card">
+                                                    <div class="position-relative">
+                                                        <img src="<?= $image['urls']['medium'] ?>"
+                                                             alt="<?= $this->escape($image['original_name']) ?>"
+                                                             class="card-img-top"
+                                                             style="height: 200px; object-fit: cover;">
+
+                                                        <!-- Featured Star -->
+                                                        <button class="btn btn-sm position-absolute top-0 end-0 m-2 <?= $image['is_featured'] ? 'btn-warning' : 'btn-outline-warning' ?>"
+                                                                onclick="toggleFeatured(<?= $image['id'] ?>, <?= $project['id'] ?>)"
+                                                                title="<?= $image['is_featured'] ? 'Remove from featured' : 'Set as featured' ?>">
+                                                            <i class="fas fa-star"></i>
+                                                        </button>
+
+                                                        <!-- Delete Button -->
+                                                        <button class="btn btn-sm btn-danger position-absolute top-0 start-0 m-2"
+                                                                onclick="deleteImage(<?= $image['id'] ?>)"
+                                                                title="Delete image">
+                                                            <i class="fas fa-trash"></i>
+                                                        </button>
+                                                    </div>
+
+                                                    <div class="card-body p-2">
+                                                        <small class="text-muted">
+                                                            <?= $this->escape($image['original_name']) ?>
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+
+                                    <div class="alert alert-info">
+                                        <i class="fas fa-info-circle"></i>
+                                        Click the star icon to set an image as featured (main image for the project).
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div class="col-md-4">
@@ -135,6 +221,9 @@
                             <p><strong>ID:</strong> <?= $this->escape($project['id']) ?></p>
                             <p><strong>Created:</strong> <?= $this->escape(date('Y-m-d H:i', strtotime($project['created_at']))) ?></p>
                             <p><strong>Last Updated:</strong> <?= $this->escape(date('Y-m-d H:i', strtotime($project['updated_at'] ?? $project['created_at']))) ?></p>
+                            <?php if (!empty($images)): ?>
+                                <p><strong>Images:</strong> <?= count($images) ?></p>
+                            <?php endif; ?>
                         </div>
                     </div>
                 <?php endif; ?>
@@ -165,6 +254,16 @@
   "year": "2023"
 }
                         </pre>
+
+                        <?php if ($isEdit): ?>
+                            <h6 class="mt-3">Gallery Tips</h6>
+                            <ul>
+                                <li>Upload multiple images at once</li>
+                                <li>Click the star to set featured image</li>
+                                <li>Featured image appears as project cover</li>
+                                <li>First uploaded image becomes featured automatically</li>
+                            </ul>
+                        <?php endif; ?>
                     </div>
                 </div>
             </div>
@@ -172,14 +271,153 @@
     <?php endif; ?>
 </div>
 
-<script>
-    // Set active menu
-    document.addEventListener('DOMContentLoaded', function() {
-        // This is handled by the layout using the active_menu variable
-    });
+<?php if (isset($project)): ?>
+    <script>
+        // JavaScript pour l'upload et la gestion des images
+        document.getElementById('upload-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
 
+            const formData = new FormData();
+            const files = document.getElementById('images').files;
+
+            if (files.length === 0) {
+                alert('Veuillez sélectionner au moins une image');
+                return;
+            }
+
+            console.log('Upload de', files.length, 'images vers le projet <?= $project['id'] ?>');
+
+            for (let i = 0; i < files.length; i++) {
+                formData.append('images[]', files[i]);
+                console.log('Ajout du fichier:', files[i].name, files[i].type, files[i].size);
+            }
+
+            // Afficher la progression
+            document.getElementById('upload-progress').style.display = 'block';
+            const progressBar = document.querySelector('.progress-bar');
+            progressBar.style.width = '10%';
+
+            try {
+                console.log('Envoi de la requête d\'upload vers /api/images/project/<?= $project['id'] ?>');
+
+                const response = await fetch('/api/images/project/<?= $project['id'] ?>', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                progressBar.style.width = '75%';
+                console.log('Statut de la réponse d\'upload:', response.status);
+
+                const contentType = response.headers.get('content-type');
+                console.log('Content-Type:', contentType);
+
+                if (!contentType || !contentType.includes('application/json')) {
+                    const textResponse = await response.text();
+                    console.error('Réponse non-JSON reçue:', textResponse.substring(0, 500));
+                    throw new Error('Le serveur a retourné une réponse non-JSON. Vérifiez les logs du serveur.');
+                }
+
+                const result = await response.json();
+                progressBar.style.width = '100%';
+
+                console.log('Résultat de l\'upload:', result);
+
+                if (result.success) {
+                    console.log('Upload réussi, rechargement de la page');
+                    setTimeout(() => {
+                        location.reload();
+                    }, 500);
+                } else {
+                    console.error('Échec de l\'upload:', result);
+                    let errorMessage = result.message || 'Erreur inconnue';
+                    if (result.errors && Array.isArray(result.errors)) {
+                        errorMessage += '\nDétails: ' + result.errors.join(', ');
+                    }
+                    alert('Échec de l\'upload: ' + errorMessage);
+                }
+            } catch (error) {
+                console.error('Erreur d\'upload:', error);
+                alert('Échec de l\'upload: ' + error.message);
+            } finally {
+                setTimeout(() => {
+                    document.getElementById('upload-progress').style.display = 'none';
+                    progressBar.style.width = '0%';
+                }, 1000);
+            }
+        });
+
+        async function deleteImage(imageId) {
+            if (!confirm('Êtes-vous sûr de vouloir supprimer cette image ?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`/api/images/${imageId}`, {
+                    method: 'DELETE'
+                });
+
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const textResponse = await response.text();
+                    console.error('Réponse non-JSON reçue:', textResponse);
+                    throw new Error('Le serveur a retourné une réponse non-JSON');
+                }
+
+                const result = await response.json();
+
+                if (result.success) {
+                    location.reload();
+                } else {
+                    alert('Échec de la suppression: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Erreur lors de la suppression:', error);
+                alert('Échec de la suppression: ' + error.message);
+            }
+        }
+
+        async function toggleFeatured(imageId, projectId) {
+            try {
+                console.log('Définition de l\'image mise en avant:', { imageId, projectId });
+
+                const response = await fetch('/api/images/featured', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        image_id: imageId,
+                        project_id: projectId
+                    })
+                });
+
+                const contentType = response.headers.get('content-type');
+                if (!contentType || !contentType.includes('application/json')) {
+                    const textResponse = await response.text();
+                    console.error('Réponse non-JSON reçue:', textResponse);
+                    throw new Error('Le serveur a retourné une réponse non-JSON');
+                }
+
+                const result = await response.json();
+                console.log('Réponse image mise en avant:', result);
+
+                if (result.success) {
+                    location.reload();
+                } else {
+                    console.error('Échec de la définition de l\'image mise en avant:', result);
+                    alert('Échec de la définition de l\'image mise en avant: ' + (result.message || 'Erreur inconnue'));
+                }
+            } catch (error) {
+                console.error('Erreur lors de la définition de l\'image mise en avant:', error);
+                alert('Échec de la définition de l\'image mise en avant: ' + error.message);
+            }
+        }
+    </script>
+<?php endif; ?>
+
+<script>
     // Basic form validation
-    document.querySelector('form').addEventListener('submit', function(e) {
+    document.querySelector('form[action*="projects"]').addEventListener('submit', function(e) {
         const title = document.getElementById('title').value.trim();
         const itemtype = document.getElementById('itemtype').value;
 

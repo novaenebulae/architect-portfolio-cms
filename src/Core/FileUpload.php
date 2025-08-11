@@ -1,6 +1,9 @@
 <?php
 namespace Core;
 
+    use Exception;
+    use finfo;
+
     /**
      * FileUpload Class
      *
@@ -47,17 +50,9 @@ class FileUpload
         // Ensure the base upload directory exists
         if (!is_dir($this->baseUploadDir)) {
             if (!mkdir($this->baseUploadDir, 0755, true)) {
-                Logger::error("Failed to create base upload directory: {$this->baseUploadDir}");
-            } else {
-                Logger::info("Created base upload directory: {$this->baseUploadDir}");
+                error_log("Failed to create base upload directory: {$this->baseUploadDir}");
             }
         }
-
-        Logger::debug("FileUpload initialized", [
-            'baseUploadDir' => $this->baseUploadDir,
-            'maxFileSize' => $this->maxFileSize,
-            'allowedTypes' => $this->allowedTypes
-        ]);
     }
 
     /**
@@ -75,13 +70,11 @@ class FileUpload
             // Set max file size
             if (isset($uploadConfig['max_size'])) {
                 $this->maxFileSize = $uploadConfig['max_size'];
-                Logger::debug("Max file size set from config: {$this->maxFileSize}");
             }
 
             // Set allowed types
             if (isset($uploadConfig['allowed_types'])) {
                 $this->allowedTypes = $uploadConfig['allowed_types'];
-                Logger::debug("Allowed types set from config", $this->allowedTypes);
             }
         }
     }
@@ -95,48 +88,32 @@ class FileUpload
      */
     public function upload($file, $projectId)
     {
-        Logger::info("Starting file upload process", [
-            'projectId' => $projectId,
-            'fileName' => $file['name'] ?? 'unknown'
-        ]);
+        error_log("Starting file upload process for " . ($file['name'] ?? 'unknown') . " to project " . $projectId);
 
         // Validate the file
         if (!$this->validateImageFile($file)) {
-            Logger::error("File validation failed", [
-                'fileName' => $file['name'] ?? 'unknown',
-                'projectId' => $projectId
-            ]);
+            error_log("File validation failed for " . ($file['name'] ?? 'unknown'));
             return false;
         }
 
         // Create project directory if it doesn't exist
         $projectDir = $this->createProjectDirectory($projectId);
         if (!$projectDir) {
-            Logger::error("Failed to create project directory", ['projectId' => $projectId]);
+            error_log("Failed to create project directory for project " . $projectId);
             return false;
         }
 
         // Generate a unique filename
         $filename = $this->generateFileName($file['name']);
-        Logger::debug("Generated filename", ['original' => $file['name'], 'generated' => $filename]);
 
         // Set the destination path for original image
         $originalPath = $projectDir . 'original/' . $filename;
 
         // Move the uploaded file to the original directory
         if (!$this->moveUploadedFile($file['tmp_name'], $originalPath)) {
-            Logger::error("Failed to move uploaded file", [
-                'from' => $file['tmp_name'],
-                'to' => $originalPath
-            ]);
+            error_log("Failed to move uploaded file from " . $file['tmp_name'] . " to " . $originalPath);
             return false;
         }
-
-        Logger::info("File uploaded successfully", [
-            'path' => $originalPath,
-            'size' => $file['size'],
-            'type' => $file['type']
-        ]);
 
         // Return file information
         return [
@@ -157,11 +134,9 @@ class FileUpload
      */
     public function validateImageFile($file)
     {
-        Logger::debug("Starting file validation", ['fileName' => $file['name'] ?? 'unknown']);
-
         // Check if file was uploaded
         if (!isset($file['tmp_name']) || empty($file['tmp_name'])) {
-            Logger::error("File validation failed: tmp_name is not set or empty");
+            error_log("File validation failed: tmp_name is not set or empty");
             return false;
         }
 
@@ -178,60 +153,42 @@ class FileUpload
             ];
 
             $errorMessage = $errorMessages[$file['error']] ?? "Unknown upload error";
-            Logger::error("File validation failed: Upload error", [
-                'errorCode' => $file['error'],
-                'errorMessage' => $errorMessage
-            ]);
+            error_log("File validation failed: " . $errorMessage);
             return false;
         }
 
         // Check if the file exists and is readable
         if (!file_exists($file['tmp_name']) || !is_readable($file['tmp_name'])) {
-            Logger::error("File validation failed: Temporary file issue", [
-                'tmpName' => $file['tmp_name'],
-                'exists' => file_exists($file['tmp_name']),
-                'readable' => is_readable($file['tmp_name'])
-            ]);
+            error_log("File validation failed: Temporary file issue with " . $file['tmp_name']);
             return false;
         }
 
         // Check file size
         if ($file['size'] > $this->maxFileSize) {
-            Logger::error("File validation failed: File too large", [
-                'fileSize' => $file['size'],
-                'maxSize' => $this->maxFileSize
-            ]);
+            error_log("File validation failed: File too large (" . $file['size'] . " bytes, max is " . $this->maxFileSize . " bytes)");
             return false;
         }
 
         // Check file type using finfo
         try {
-            $finfo = new \finfo(FILEINFO_MIME_TYPE);
+            $finfo = new finfo(FILEINFO_MIME_TYPE);
             $type = $finfo->file($file['tmp_name']);
 
-            Logger::debug("File MIME type detected", ['type' => $type]);
-
             if (!in_array($type, $this->allowedTypes)) {
-                Logger::error("File validation failed: Invalid file type", [
-                    'detectedType' => $type,
-                    'allowedTypes' => $this->allowedTypes
-                ]);
+                error_log("File validation failed: Invalid file type " . $type);
                 return false;
             }
-        } catch (\Exception $e) {
-            Logger::error("File validation failed: Error checking file type", [
-                'error' => $e->getMessage()
-            ]);
+        } catch (Exception $e) {
+            error_log("File validation failed: Error checking file type - " . $e->getMessage());
             return false;
         }
 
         // Verify that the file is actually an image
         if (!getimagesize($file['tmp_name'])) {
-            Logger::error("File validation failed: File is not a valid image");
+            error_log("File validation failed: File is not a valid image");
             return false;
         }
 
-        Logger::debug("File validation passed", ['fileName' => $file['name'] ?? 'unknown']);
         return true;
     }
 
@@ -259,11 +216,6 @@ class FileUpload
         $timestamp = time();
         $filename = $basename . '_' . $timestamp . '_' . uniqid() . '.' . $extension;
 
-        Logger::debug("Generated unique filename", [
-            'original' => $originalName,
-            'generated' => $filename
-        ]);
-
         return $filename;
     }
 
@@ -277,15 +229,12 @@ class FileUpload
     {
         $projectDir = $this->baseUploadDir . $projectId . '/';
 
-        Logger::debug("Creating project directory structure", ['projectId' => $projectId, 'path' => $projectDir]);
-
         // Create project directory if it doesn't exist
         if (!is_dir($projectDir)) {
             if (!mkdir($projectDir, 0755, true)) {
-                Logger::error("Failed to create project directory", ['path' => $projectDir]);
+                error_log("Failed to create project directory: " . $projectDir);
                 return false;
             }
-            Logger::info("Created project directory", ['path' => $projectDir]);
         }
 
         // Create subdirectories for different image sizes
@@ -294,10 +243,9 @@ class FileUpload
             $path = $projectDir . $subdir . '/';
             if (!is_dir($path)) {
                 if (!mkdir($path, 0755, true)) {
-                    Logger::error("Failed to create subdirectory", ['path' => $path]);
+                    error_log("Failed to create subdirectory: " . $path);
                     return false;
                 }
-                Logger::debug("Created subdirectory", ['path' => $path]);
             }
         }
 
@@ -313,27 +261,24 @@ class FileUpload
      */
     public function moveUploadedFile($tmpPath, $finalPath)
     {
-        Logger::debug("Moving uploaded file", ['from' => $tmpPath, 'to' => $finalPath]);
-
         // Ensure the destination directory exists
         $dir = dirname($finalPath);
         if (!is_dir($dir)) {
             if (!mkdir($dir, 0755, true)) {
-                Logger::error("Failed to create destination directory", ['path' => $dir]);
+                error_log("Failed to create destination directory: " . $dir);
                 return false;
             }
         }
 
         // Move the file
         if (!move_uploaded_file($tmpPath, $finalPath)) {
-            Logger::error("Failed to move uploaded file", ['from' => $tmpPath, 'to' => $finalPath]);
+            error_log("Failed to move uploaded file from " . $tmpPath . " to " . $finalPath);
             return false;
         }
 
         // Set file permissions
         chmod($finalPath, 0644);
 
-        Logger::info("File moved successfully", ['path' => $finalPath]);
         return true;
     }
 
@@ -383,8 +328,6 @@ class FileUpload
      */
     public function deleteImage($projectId, $filename)
     {
-        Logger::info("Deleting image files", ['projectId' => $projectId, 'filename' => $filename]);
-
         $success = true;
 
         // Delete all sizes
@@ -393,16 +336,10 @@ class FileUpload
             $path = $this->getImagePath($projectId, $filename, $size);
             if (file_exists($path)) {
                 if (!unlink($path)) {
-                    Logger::error("Failed to delete image file", ['path' => $path]);
+                    error_log("Failed to delete image file: " . $path);
                     $success = false;
-                } else {
-                    Logger::debug("Deleted image file", ['path' => $path]);
                 }
             }
-        }
-
-        if ($success) {
-            Logger::info("All image files deleted successfully", ['projectId' => $projectId, 'filename' => $filename]);
         }
 
         return $success;

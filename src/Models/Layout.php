@@ -2,6 +2,7 @@
 namespace Models;
 
 use Core\Model;
+use Exception;
 
 /**
  * Layout Model
@@ -137,7 +138,7 @@ class Layout extends Model
             
             $this->db->commit();
             return true;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->db->rollback();
             return false;
         }
@@ -200,7 +201,7 @@ class Layout extends Model
         }
         
         // Process each item to add content and children
-        $itemModel = new \Models\Item();
+        $itemModel = new Item();
         
         foreach ($items as &$item) {
             // Add content if it's a project
@@ -412,7 +413,7 @@ class Layout extends Model
             
             $this->db->commit();
             return true;
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->db->rollback();
             return false;
         }

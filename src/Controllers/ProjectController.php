@@ -4,9 +4,9 @@ namespace Controllers;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
+use Models\Image;
 use Models\Item;
 use Models\Layout;
-use Models\Image;
 
 /**
  * Project Controller
@@ -200,18 +200,15 @@ class ProjectController extends Controller
         // Check the original folder for images (c'est là où sont stockées vos images)
         $originalDir = APP_ROOT . '/data/uploads/projects/' . $projectId . '/original';
 
-        // Debug logging
-        error_log("=== Gallery Images Debug ===");
-        error_log("Project ID: " . $projectId);
-        error_log("Original directory: " . $originalDir);
-        error_log("Directory exists: " . (is_dir($originalDir) ? 'Yes' : 'No'));
+        // Check if directory exists
+        if (!is_dir($originalDir)) {
+            error_log("ProjectController: Gallery directory not found: " . $originalDir);
+        }
 
         if (is_dir($originalDir)) {
             // Get all image files in the original directory
             $files = glob($originalDir . '/*.{jpg,jpeg,png,gif,webp}', GLOB_BRACE);
 
-            error_log("Found " . count($files) . " files in original directory");
-            error_log("Files: " . implode(', ', array_map('basename', $files)));
 
             foreach ($files as $file) {
                 $filename = basename($file);
@@ -252,18 +249,10 @@ class ProjectController extends Controller
                     'description' => ''
                 ];
 
-                error_log("Generated image data for {$filename}:");
-                error_log("- Original URL: " . $originalUrl);
-                error_log("- Thumb URL: " . $thumbUrl);
 
                 $images[] = $imageData;
             }
-        } else {
-            error_log("Original directory does not exist: " . $originalDir);
         }
-
-        error_log("Total images found: " . count($images));
-        error_log("=== End Gallery Images Debug ===");
 
         return $images;
     }

@@ -8,8 +8,10 @@
  */
 
 // Get application name and token expiry from config
-$appName = \Core\Config::get('name');
-$expiryHours = \Core\Config::get('security.token_lifetime') / 3600;
+use Core\Config;
+
+$appName = Config::get('name');
+$expiryHours = Config::get('security.token_lifetime') / 3600;
 ?>
 <!DOCTYPE html>
 <html>

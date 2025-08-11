@@ -70,7 +70,7 @@ return [
     'admin' => [
         // Dashboard
         '/admin' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminController',
             'action' => 'dashboard',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
@@ -78,7 +78,7 @@ return [
 
         // Projects management
         '/admin/projects' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminProjectController',
             'action' => 'projectsList',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
@@ -86,7 +86,7 @@ return [
 
         // Create project form
         '/admin/projects/create' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminProjectController',
             'action' => 'createProjectForm',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
@@ -94,7 +94,7 @@ return [
 
         // Process project creation
         'POST /admin/projects/create' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminProjectController',
             'action' => 'createProject',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
@@ -102,7 +102,7 @@ return [
 
         // Edit project form
         '/admin/projects/{id}/edit' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminProjectController',
             'action' => 'editProjectForm',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
@@ -110,7 +110,7 @@ return [
 
         // Process project update
         'POST /admin/projects/{id}/edit' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminProjectController',
             'action' => 'updateProject',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
@@ -118,7 +118,7 @@ return [
 
         // Delete project (form POST, pas AJAX)
         'POST /admin/projects/{id}/delete' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminProjectController',
             'action' => 'deleteProject',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
@@ -126,7 +126,7 @@ return [
 
         // Project gallery management
         '/admin/projects/{id}/gallery' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminGalleryController',
             'action' => 'projectGallery',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
@@ -134,7 +134,7 @@ return [
 
         // Upload image to project
         'POST /admin/projects/{id}/gallery/upload' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminGalleryController',
             'action' => 'uploadImage',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
@@ -142,7 +142,7 @@ return [
 
         // Delete image from project
         'POST /admin/projects/{id}/gallery/{imageId}/delete' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminGalleryController',
             'action' => 'deleteImage',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
@@ -150,7 +150,7 @@ return [
 
         // Layout organization
         '/admin/layout' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminLayoutController',
             'action' => 'layoutOrganize',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
@@ -158,7 +158,7 @@ return [
 
         // Save layout changes
         'POST /admin/layout/save' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminLayoutController',
             'action' => 'saveLayout',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
@@ -166,7 +166,7 @@ return [
 
         // Cabinet settings
         '/admin/settings/cabinet' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminCabinetController',
             'action' => 'cabinetSettings',
             'method' => 'GET',
             'middleware' => ['auth', 'admin'],
@@ -174,7 +174,7 @@ return [
 
         // Save cabinet settings
         'POST /admin/settings/cabinet' => [
-            'controller' => 'AdminController',
+            'controller' => 'Admin\\AdminCabinetController',
             'action' => 'saveCabinetSettings',
             'method' => 'POST',
             'middleware' => ['auth', 'admin'],
@@ -279,42 +279,42 @@ return [
 
         // Image API
         'POST /api/images/project/{id}' => [
-            'controller' => 'Api\\ImageApiController',
+            'controller' => 'FileController',
             'action' => 'upload',
             'method' => 'POST',
             'middleware' => ['auth'],
         ],
 
         'GET /api/images/project/{id}' => [
-            'controller' => 'Api\\ImageApiController',
+            'controller' => 'FileController',
             'action' => 'list',
             'method' => 'GET',
             'middleware' => ['auth'],
         ],
 
         'DELETE /api/images/{id}' => [
-            'controller' => 'Api\\ImageApiController',
+            'controller' => 'FileController',
             'action' => 'delete',
             'method' => 'DELETE',
             'middleware' => ['auth'],
         ],
 
         'POST /api/images/project/{id}/reorder' => [
-            'controller' => 'Api\\ImageApiController',
+            'controller' => 'FileController',
             'action' => 'reorder',
             'method' => 'POST',
             'middleware' => ['auth'],
         ],
 
         'POST /api/images/featured' => [
-            'controller' => 'Api\\ImageApiController',
+            'controller' => 'FileController',
             'action' => 'setFeatured',
             'method' => 'POST',
             'middleware' => ['auth'],
         ],
 
         'GET /api/images/project/{id}/featured' => [
-            'controller' => 'Api\\ImageApiController',
+            'controller' => 'FileController',
             'action' => 'getFeatured',
             'method' => 'GET',
             'middleware' => ['auth'],

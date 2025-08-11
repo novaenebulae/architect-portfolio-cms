@@ -1,8 +1,8 @@
 <?php
 namespace Core;
 
-use PDO;
-use Exception;
+use PDOStatement;
+use ReflectionClass;
 
 /**
  * Model Base Class
@@ -65,7 +65,7 @@ abstract class Model
         // Set the table name if not set
         if (!$this->table) {
             // Get the class name without namespace
-            $className = (new \ReflectionClass($this))->getShortName();
+            $className = (new ReflectionClass($this))->getShortName();
             // Convert CamelCase to snake_case and pluralize
             $this->table = strtolower(preg_replace('/(?<!^)[A-Z]/', '_$0', $className)) . 's';
         }
@@ -224,21 +224,45 @@ abstract class Model
      */
     public function update($id, array $data)
     {
+        error_log("Model::update for table {$this->table}, id {$id} with data: " . json_encode($data));
+        
         // Filter data to only include fillable fields
-        $data = $this->filterFillable($data);
+        $filteredData = $this->filterFillable($data);
+        
+        // Log if any fields were filtered out
+        $filteredOutKeys = array_diff_key($data, $filteredData);
+        if (!empty($filteredOutKeys)) {
+            error_log("Warning: The following fields were filtered out because they are not in the fillable array: " . 
+                      implode(', ', array_keys($filteredOutKeys)));
+            error_log("Fillable fields for {$this->table}: " . implode(', ', $this->fillable));
+        }
         
         // Validate data
-        if (!$this->validate($data, $id)) {
+        if (!$this->validate($filteredData, $id)) {
+            error_log("Validation failed for {$this->table} update. Errors: " . json_encode($this->errors));
             return false;
         }
         
         // Add updated_at timestamp if not set and the field exists in the table
-        if (!isset($data['updated_at']) && in_array('updated_at', $this->fillable)) {
-            $data['updated_at'] = date('Y-m-d H:i:s');
+        if (!isset($filteredData['updated_at']) && in_array('updated_at', $this->fillable)) {
+            $filteredData['updated_at'] = date('Y-m-d H:i:s');
+        }
+        
+        // Check if there's any data left to update after filtering
+        if (empty($filteredData)) {
+            error_log("No valid data to update for {$this->table} id {$id} after filtering");
+            return false;
         }
         
         // Update the record
-        return $this->db->update($this->table, $data, "{$this->primaryKey} = ?", [$id]);
+        try {
+            $result = $this->db->update($this->table, $filteredData, "{$this->primaryKey} = ?", [$id]);
+            error_log("Database update result for {$this->table} id {$id}: " . var_export($result, true));
+            return $result;
+        } catch (\Exception $e) {
+            error_log("Database update error for {$this->table} id {$id}: " . $e->getMessage());
+            return false;
+        }
     }
     
     /**
@@ -257,7 +281,7 @@ abstract class Model
      *
      * @param string $sql SQL query
      * @param array $params Query parameters
-     * @return \PDOStatement
+     * @return PDOStatement
      */
     public function query($sql, $params = [])
     {
@@ -328,6 +352,11 @@ abstract class Model
         
         // Validate each field
         foreach ($this->rules as $field => $rule) {
+            // For updates, only validate fields that are actually being updated
+            if ($id !== null && !isset($data[$field])) {
+                continue;
+            }
+            
             // Skip if field is not in data and not required
             if (!isset($data[$field]) && strpos($rule, 'required') === false) {
                 continue;
@@ -335,8 +364,8 @@ abstract class Model
             
             $value = $data[$field] ?? null;
             
-            // Required rule
-            if (strpos($rule, 'required') !== false && empty($value)) {
+            // Required rule - only apply for creates or when field is explicitly being updated
+            if (strpos($rule, 'required') !== false && empty($value) && $id === null) {
                 $this->errors[$field] = "The $field field is required";
                 continue;
             }

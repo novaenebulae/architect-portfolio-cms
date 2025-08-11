@@ -4,6 +4,7 @@ namespace Core;
 use Exception;
 use Models\User;
 use Utils\EmailSender;
+use Utils\TokenCleaner;
 use Validators\EmailValidator;
 
 /**
@@ -241,9 +242,9 @@ class Auth
     {
         try {
             // Pass the database instance to TokenCleaner
-            $cleaner = new \Utils\TokenCleaner($this->db);
+            $cleaner = new TokenCleaner($this->db);
             $cleaner->runCleanup();
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Log the error but don't throw an exception
             error_log("Error cleaning up expired data: " . $e->getMessage());
         }

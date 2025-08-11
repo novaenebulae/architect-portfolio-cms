@@ -1,6 +1,8 @@
 <?php
 namespace Utils;
 
+use Exception;
+
 /**
  * Token Generator
  * 
@@ -23,7 +25,7 @@ class TokenGenerator
         try {
             // Generate 32 bytes of random data (64 hex chars)
             return bin2hex(random_bytes(32));
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Fallback if random_bytes is not available
             $data = openssl_random_pseudo_bytes(32);
             return bin2hex($data);

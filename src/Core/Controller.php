@@ -1,6 +1,8 @@
 <?php
 namespace Core;
 
+use Exception;
+
 /**
  * Controller Base Class
  * 
@@ -200,7 +202,7 @@ abstract class Controller
         $modelClass = "\\Models\\$modelName";
         
         if (!class_exists($modelClass)) {
-            throw new \Exception("Model not found: $modelClass");
+            throw new Exception("Model not found: $modelClass");
         }
         
         return new $modelClass($this->db);

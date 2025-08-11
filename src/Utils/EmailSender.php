@@ -46,8 +46,6 @@ class EmailSender
             ];
         }
 
-        // Debug: afficher la configuration chargée
-        error_log('EmailSender config: ' . print_r($this->config, true));
     }
 
     /**
@@ -118,14 +116,8 @@ class EmailSender
                     'X-Mailer: PHP/' . phpversion()
             ];
 
-            // Logging pour debug
-            error_log("EmailSender: Attempting to send email to $to");
-            error_log("EmailSender: Subject: $subject");
-            error_log("EmailSender: From: $fromName <$fromEmail>");
-
-            if (isset($this->config['smtp'])) {
-                error_log("EmailSender: SMTP Config: " . ($this->config['smtp']['host'] ?? 'localhost') . ':' . ($this->config['smtp']['port'] ?? '25'));
-            }
+            // Simple logging
+            error_log("EmailSender: Sending email to $to");
 
             // Send the email
             $success = mail($to, $subject, $htmlBody, implode("\r\n", $headers));
@@ -140,7 +132,6 @@ class EmailSender
                 return false;
             }
 
-            $this->logError("Email sent successfully to $to");
             return true;
 
         } catch (Exception $e) {
@@ -156,7 +147,6 @@ class EmailSender
     {
         // Vérifier que la configuration SMTP existe
         if (!isset($this->config['smtp'])) {
-            error_log("EmailSender: No SMTP configuration found, using defaults");
             $this->config['smtp'] = [
                     'host' => 'localhost',
                     'port' => '25',
@@ -167,9 +157,6 @@ class EmailSender
         ini_set('SMTP', $this->config['smtp']['host'] ?? 'localhost');
         ini_set('smtp_port', $this->config['smtp']['port'] ?? '25');
         ini_set('sendmail_from', $this->config['from_email'] ?? 'noreply@localhost');
-
-        // Debug
-        error_log("EmailSender: Configured SMTP - Host: " . ini_get('SMTP') . ", Port: " . ini_get('smtp_port') . ", From: " . ini_get('sendmail_from'));
     }
 
     /**

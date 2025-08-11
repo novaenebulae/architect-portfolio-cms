@@ -4,7 +4,8 @@ namespace Controllers;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
-use Models\Item;
+use Exception;
+use Models\Image;
 
 /**
  * Home Controller
@@ -29,7 +30,7 @@ class HomeController extends Controller
             if ($this->db) {
                 // Create models
                 $itemModel = $this->model('Item');
-                $imageModel = new \Models\Image($this->db);
+                $imageModel = new Image($this->db);
 
                 // Get projects
                 $projects = $itemModel->findBy('itemtype', 'project', 'created_at DESC');
@@ -59,7 +60,7 @@ class HomeController extends Controller
                 'projects' => $projects
             ]);
 
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Log the error
             error_log("Error in HomeController::index: " . $e->getMessage());
 
@@ -105,7 +106,7 @@ class HomeController extends Controller
                 'title' => $project['title'],
                 'project' => $project
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Log the error
             error_log("Error in HomeController::show: " . $e->getMessage());
             
@@ -149,7 +150,7 @@ class HomeController extends Controller
                 'project' => $project,
                 'images' => $images
             ]);
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             // Log the error
             error_log("Error in HomeController::gallery: " . $e->getMessage());
 

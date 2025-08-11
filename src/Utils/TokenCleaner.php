@@ -1,8 +1,8 @@
 <?php
 namespace Utils;
 
-use Models\User;
 use Core\Database;
+use Models\User;
 
 /**
  * Token Cleaner Utility

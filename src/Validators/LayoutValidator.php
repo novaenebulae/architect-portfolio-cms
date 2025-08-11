@@ -1,8 +1,8 @@
 <?php
 namespace Validators;
 
-use Models\Layout;
 use Models\Item;
+use Models\Layout;
 
 /**
  * Layout Validator

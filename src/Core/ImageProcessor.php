@@ -1,7 +1,7 @@
 <?php
 namespace Core;
 
-use Core\Logger;
+use Exception;
 
 /**
  * ImageProcessor Class
@@ -62,7 +62,7 @@ class ImageProcessor
 
         // Check if GD extension is available
         if (!extension_loaded('gd')) {
-            Logger::error("GD extension is not available. Image processing will not work.");
+            error_log("GD extension is not available. Image processing will not work.");
         }
     }
 
@@ -103,18 +103,16 @@ class ImageProcessor
      */
     public function generateSizes($imagePath, $projectId, $filename)
     {
-        Logger::info("Starting image processing for: $imagePath");
-
         // Check if the original image exists
         if (!file_exists($imagePath)) {
-            Logger::error("Original image not found: $imagePath", ['path' => $imagePath]);
+            error_log("Original image not found: $imagePath");
             return false;
         }
 
         // Get image information
         $imageInfo = $this->getImageInfo($imagePath);
         if (!$imageInfo) {
-            Logger::error("Failed to get image information: $imagePath", ['path' => $imagePath]);
+            error_log("Failed to get image information: $imagePath");
             return false;
         }
 
@@ -142,14 +140,12 @@ class ImageProcessor
                 $this->thumbSizes['medium']['height']
             )) {
                 $result['medium'] = $mediumPath;
-                Logger::debug("Generated medium image: $mediumPath", ['path' => $mediumPath]);
                 
                 // Generate WebP version of medium size if enabled
                 if ($convertToWebP) {
                     $mediumWebpPath = $this->convertToWebP($mediumPath);
                     if ($mediumWebpPath) {
                         $result['medium_webp'] = $mediumWebpPath;
-                        Logger::debug("Generated medium WebP image: $mediumWebpPath", ['path' => $mediumWebpPath]);
                     }
                 }
             }
@@ -164,14 +160,12 @@ class ImageProcessor
                 $this->thumbSizes['thumb']['width']
             )) {
                 $result['thumb'] = $thumbPath;
-                Logger::debug("Generated thumbnail: $thumbPath", ['path' => $thumbPath]);
                 
                 // Generate WebP version of thumbnail if enabled
                 if ($convertToWebP) {
                     $thumbWebpPath = $this->convertToWebP($thumbPath);
                     if ($thumbWebpPath) {
                         $result['thumb_webp'] = $thumbWebpPath;
-                        Logger::debug("Generated thumbnail WebP image: $thumbWebpPath", ['path' => $thumbWebpPath]);
                     }
                 }
             }
@@ -182,11 +176,9 @@ class ImageProcessor
             $originalWebpPath = $this->convertToWebP($imagePath);
             if ($originalWebpPath) {
                 $result['webp'] = $originalWebpPath;
-                Logger::debug("Generated original WebP image: $originalWebpPath", ['path' => $originalWebpPath]);
             }
         }
 
-        Logger::info("Image processing completed for: $imagePath", ['path' => $imagePath]);
         return $result;
     }
 
@@ -203,7 +195,7 @@ class ImageProcessor
     {
         // Check if GD extension is available
         if (!extension_loaded('gd')) {
-            Logger::error("GD extension is not available. Image resizing will not work.");
+            error_log("GD extension is not available. Image resizing will not work.");
             return false;
         }
 
@@ -229,7 +221,7 @@ class ImageProcessor
         // Load the source image
         $sourceImage = $this->loadImage($sourcePath, $imageInfo['extension']);
         if (!$sourceImage) {
-            Logger::error("Failed to load source image: $sourcePath", ['path' => $sourcePath]);
+            error_log("Failed to load source image: $sourcePath");
             return false;
         }
 
@@ -269,7 +261,7 @@ class ImageProcessor
     {
         // Check if GD extension is available
         if (!extension_loaded('gd')) {
-            Logger::error("GD extension is not available. Thumbnail creation will not work.");
+            error_log("GD extension is not available. Thumbnail creation will not work.");
             return false;
         }
 
@@ -282,7 +274,7 @@ class ImageProcessor
         // Load the source image
         $sourceImage = $this->loadImage($sourcePath, $imageInfo['extension']);
         if (!$sourceImage) {
-            Logger::error("Failed to load source image: $sourcePath", ['path' => $sourcePath]);
+            error_log("Failed to load source image: $sourcePath");
             return false;
         }
 
@@ -389,7 +381,7 @@ class ImageProcessor
     public function getImageInfo($imagePath)
     {
         if (!file_exists($imagePath)) {
-            Logger::error("Image file not found: $imagePath", ['path' => $imagePath]);
+            error_log("Image file not found: $imagePath");
             return false;
         }
 
@@ -397,7 +389,7 @@ class ImageProcessor
             // Get image dimensions and type
             $imageSize = getimagesize($imagePath);
             if ($imageSize === false) {
-                Logger::error("Failed to get image size for: $imagePath", ['path' => $imagePath]);
+                error_log("Failed to get image size for: $imagePath");
                 return false;
             }
 
@@ -414,11 +406,8 @@ class ImageProcessor
                 'size' => filesize($imagePath),
                 'mime' => $imageSize['mime'] ?? null
             ];
-        } catch (\Exception $e) {
-            Logger::error("Failed to get image information: " . $e->getMessage(), [
-                'path' => $imagePath,
-                'error' => $e->getMessage()
-            ]);
+        } catch (Exception $e) {
+            error_log("Failed to get image information: " . $e->getMessage() . " for " . $imagePath);
             return false;
         }
     }
@@ -463,18 +452,11 @@ class ImageProcessor
                     }
                     break;
             }
-        } catch (\Exception $e) {
-            Logger::error("Error loading image: " . $e->getMessage(), [
-                'path' => $imagePath,
-                'extension' => $extension,
-                'error' => $e->getMessage()
-            ]);
+        } catch (Exception $e) {
+            error_log("Error loading image: " . $e->getMessage() . " for " . $imagePath);
         }
 
-        Logger::error("Unsupported image format: $extension", [
-            'path' => $imagePath,
-            'extension' => $extension
-        ]);
+        error_log("Unsupported image format: $extension for $imagePath");
         return false;
     }
 
@@ -492,7 +474,7 @@ class ImageProcessor
         $dir = dirname($imagePath);
         if (!is_dir($dir)) {
             if (!mkdir($dir, 0755, true)) {
-                Logger::error("Failed to create directory: $dir", ['directory' => $dir]);
+                error_log("Failed to create directory: $dir");
                 return false;
             }
         }
@@ -512,19 +494,12 @@ class ImageProcessor
                     }
                     break;
             }
-        } catch (\Exception $e) {
-            Logger::error("Error saving image: " . $e->getMessage(), [
-                'path' => $imagePath,
-                'extension' => $extension,
-                'error' => $e->getMessage()
-            ]);
+        } catch (Exception $e) {
+            error_log("Error saving image: " . $e->getMessage() . " for " . $imagePath);
             return false;
         }
 
-        Logger::error("Unsupported image format for saving: $extension", [
-            'path' => $imagePath,
-            'extension' => $extension
-        ]);
+        error_log("Unsupported image format for saving: $extension for $imagePath");
         return false;
     }
 
@@ -538,10 +513,8 @@ class ImageProcessor
     {
         foreach ($paths as $path) {
             if (file_exists($path) && is_file($path)) {
-                if (@unlink($path)) {
-                    Logger::debug("Cleaned up temporary file: $path", ['path' => $path]);
-                } else {
-                    Logger::warning("Failed to clean up temporary file: $path", ['path' => $path]);
+                if (!@unlink($path)) {
+                    error_log("Failed to clean up temporary file: $path");
                 }
             }
         }
@@ -559,7 +532,7 @@ class ImageProcessor
     {
         // Check if WebP conversion is supported
         if (!function_exists('imagewebp')) {
-            Logger::error("WebP conversion not supported by this PHP installation");
+            error_log("WebP conversion not supported by this PHP installation");
             return false;
         }
         
@@ -593,7 +566,7 @@ class ImageProcessor
         $dir = dirname($webpPath);
         if (!is_dir($dir)) {
             if (!mkdir($dir, 0755, true)) {
-                Logger::error("Failed to create directory for WebP conversion", ['directory' => $dir]);
+                error_log("Failed to create directory for WebP conversion: $dir");
                 imagedestroy($sourceImage);
                 return false;
             }
@@ -606,18 +579,9 @@ class ImageProcessor
         imagedestroy($sourceImage);
         
         if (!$result) {
-            Logger::error("Failed to convert image to WebP", [
-                'source' => $sourcePath,
-                'destination' => $webpPath
-            ]);
+            error_log("Failed to convert image to WebP: $sourcePath to $webpPath");
             return false;
         }
-        
-        Logger::info("Image converted to WebP successfully", [
-            'source' => $sourcePath,
-            'destination' => $webpPath,
-            'quality' => $quality
-        ]);
         
         return $webpPath;
     }

@@ -1,10 +1,12 @@
 <?php
 namespace Controllers\Api;
 
+use Core\ApiResponse;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
 use Models\User;
+use Validators\CabinetValidator;
 
 /**
  * Cabinet API Controller
@@ -91,7 +93,7 @@ class CabinetApiController extends Controller
         // Check authentication for protected endpoints
         if (isset($this->currentRoute['middleware']) && in_array('auth', $this->currentRoute['middleware'])) {
             if (!$this->isAuthenticated($request)) {
-                return \Core\ApiResponse::makeUnauthorized('Authentication required');
+                return ApiResponse::makeUnauthorized('Authentication required');
             }
         }
         
@@ -99,7 +101,7 @@ class CabinetApiController extends Controller
         $cabinet = $this->cabinetModel->getAllInformation();
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($cabinet);
+        return ApiResponse::makeSuccess($cabinet);
     }
     
     /**
@@ -113,36 +115,36 @@ class CabinetApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
         }
         
         // Validate cabinet data
-        $validator = new \Validators\CabinetValidator();
+        $validator = new CabinetValidator();
         $validationResult = $validator->validate($body);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Update cabinet information
         $updated = $this->cabinetModel->updateBatch($body);
         
         if (!$updated) {
-            return \Core\ApiResponse::makeServerError('Failed to update cabinet information');
+            return ApiResponse::makeServerError('Failed to update cabinet information');
         }
         
         // Get the updated cabinet information
         $cabinet = $this->cabinetModel->getAllInformation();
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($cabinet, 'Cabinet information updated successfully');
+        return ApiResponse::makeSuccess($cabinet, 'Cabinet information updated successfully');
     }
     
     /**
@@ -156,36 +158,36 @@ class CabinetApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
         }
         
         // Validate contact data
-        $validator = new \Validators\CabinetValidator();
+        $validator = new CabinetValidator();
         $validationResult = $validator->validateContact($body);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Update contact information
         $updated = $this->cabinetModel->updateContact($body);
         
         if (!$updated) {
-            return \Core\ApiResponse::makeServerError('Failed to update contact information');
+            return ApiResponse::makeServerError('Failed to update contact information');
         }
         
         // Get the updated cabinet information
         $cabinet = $this->cabinetModel->getAllInformation();
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($cabinet, 'Contact information updated successfully');
+        return ApiResponse::makeSuccess($cabinet, 'Contact information updated successfully');
     }
     
     /**
@@ -199,36 +201,36 @@ class CabinetApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
         }
         
         // Validate presentation data
-        $validator = new \Validators\CabinetValidator();
+        $validator = new CabinetValidator();
         $validationResult = $validator->validatePresentation($body);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Update presentation information
         $updated = $this->cabinetModel->updatePresentation($body);
         
         if (!$updated) {
-            return \Core\ApiResponse::makeServerError('Failed to update presentation information');
+            return ApiResponse::makeServerError('Failed to update presentation information');
         }
         
         // Get the updated cabinet information
         $cabinet = $this->cabinetModel->getAllInformation();
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($cabinet, 'Presentation information updated successfully');
+        return ApiResponse::makeSuccess($cabinet, 'Presentation information updated successfully');
     }
     
     /**
@@ -242,35 +244,35 @@ class CabinetApiController extends Controller
     {
         // Check authentication
         if (!$this->isAuthenticated($request)) {
-            return \Core\ApiResponse::makeUnauthorized('Authentication required');
+            return ApiResponse::makeUnauthorized('Authentication required');
         }
         
         // Get request body
         $body = $request->body();
         
         if (!$body) {
-            return \Core\ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
+            return ApiResponse::makeError('Invalid request body', ['body' => 'Request body is required'], 400);
         }
         
         // Validate social media data
-        $validator = new \Validators\CabinetValidator();
+        $validator = new CabinetValidator();
         $validationResult = $validator->validateSocial($body);
         
         if (!$validationResult['valid']) {
-            return \Core\ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
+            return ApiResponse::makeValidationError($validationResult['errors'], 'Validation failed');
         }
         
         // Update social media information
         $updated = $this->cabinetModel->updateSocial($body);
         
         if (!$updated) {
-            return \Core\ApiResponse::makeServerError('Failed to update social media information');
+            return ApiResponse::makeServerError('Failed to update social media information');
         }
         
         // Get the updated cabinet information
         $cabinet = $this->cabinetModel->getAllInformation();
         
         // Return API response
-        return \Core\ApiResponse::makeSuccess($cabinet, 'Social media information updated successfully');
+        return ApiResponse::makeSuccess($cabinet, 'Social media information updated successfully');
     }
 }

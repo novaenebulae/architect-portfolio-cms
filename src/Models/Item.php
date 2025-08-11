@@ -28,7 +28,6 @@ class Item extends Model
         'title',
         'subtitle',
         'footer',
-        'coverimagepath',
         'content',
         'metadata',
         'created_at',
@@ -148,13 +147,31 @@ class Item extends Model
      */
     public function updateProject($id, array $data)
     {
+        error_log("Updating project {$id} with data: " . json_encode($data));
+        
         $project = $this->find($id);
         
-        if (!$project || ($project['itemtype'] !== 'project' && $project['itemtype'] !== 'event')) {
+        if (!$project) {
+            error_log("Project {$id} not found");
             return false;
         }
         
-        return $this->update($id, $data);
+        if ($project['itemtype'] !== 'project' && $project['itemtype'] !== 'event') {
+            error_log("Item {$id} is not a project or event, it's a {$project['itemtype']}");
+            return false;
+        }
+        
+        // Ensure coverimagepath is properly formatted if present
+        if (isset($data['coverimagepath'])) {
+            // Make sure the path is properly formatted
+            $data['coverimagepath'] = trim($data['coverimagepath']);
+            error_log("Cover image path for project {$id}: {$data['coverimagepath']}");
+        }
+        
+        $result = $this->update($id, $data);
+        error_log("Update result for project {$id}: " . var_export($result, true));
+        
+        return $result;
     }
     
     /**
@@ -227,41 +244,41 @@ class Item extends Model
         return $this->findBy('itemtype', $type, $orderBy, $limit, $offset);
     }
     
-    /**
-     * Get metadata as array
-     *
-     * @param array|null $metadata JSON metadata string or null
-     * @return array Parsed metadata
-     */
-    public function getMetadata($metadata = null)
-    {
-        if ($metadata === null) {
-            return [];
-        }
-        
-        if (is_string($metadata)) {
-            $decoded = json_decode($metadata, true);
-            return $decoded ?: [];
-        }
-        
-        return is_array($metadata) ? $metadata : [];
-    }
-    
-    /**
-     * Set metadata from array
-     *
-     * @param array $data Metadata array
-     * @return string JSON encoded metadata
-     */
-    public function setMetadata($data)
-    {
-        if (!is_array($data)) {
-            return json_encode([]);
-        }
-        
-        return json_encode($data);
-    }
-    
+//    /**
+//     * Get metadata as array
+//     *
+//     * @param array|null $metadata JSON metadata string or null
+//     * @return array Parsed metadata
+//     */
+//    public function getMetadata($metadata = null)
+//    {
+//        if ($metadata === null) {
+//            return [];
+//        }
+//
+//        if (is_string($metadata)) {
+//            $decoded = json_decode($metadata, true);
+//            return $decoded ?: [];
+//        }
+//
+//        return is_array($metadata) ? $metadata : [];
+//    }
+//
+//    /**
+//     * Set metadata from array
+//     *
+//     * @param array $data Metadata array
+//     * @return string JSON encoded metadata
+//     */
+//    public function setMetadata($data)
+//    {
+//        if (!is_array($data)) {
+//            return json_encode([]);
+//        }
+//
+//        return json_encode($data);
+//    }
+//
     /**
      * Get layout entries for an item
      *
@@ -270,7 +287,7 @@ class Item extends Model
      */
     public function getLayoutEntries($itemId)
     {
-        $layoutModel = new \Models\Layout();
+        $layoutModel = new Layout();
         return $layoutModel->getLayoutForItem($itemId);
     }
     
@@ -283,7 +300,7 @@ class Item extends Model
      */
     public function updateSortOrder($itemId, $sortOrder)
     {
-        $layoutModel = new \Models\Layout();
+        $layoutModel = new Layout();
         $layoutItems = $layoutModel->getLayoutForItem($itemId);
         
         if (empty($layoutItems)) {
@@ -300,100 +317,6 @@ class Item extends Model
         
         return $success;
     }
-    
-    /**
-     * Duplicate a project with its metadata
-     *
-     * @param int $id Project ID to duplicate
-     * @return int|false ID of the new project or false on failure
-     */
-    public function duplicate($id)
-    {
-        // Get the original project
-        $original = $this->getProject($id);
-        
-        if (!$original) {
-            return false;
-        }
-        
-        // Create a copy with a modified title
-        $copy = $original;
-        unset($copy['id']);
-        $copy['title'] = $copy['title'] . ' (copy)';
-        $copy['created_at'] = date('Y-m-d H:i:s');
-        $copy['updated_at'] = date('Y-m-d H:i:s');
-        
-        // Create the new project
-        return $this->createProject($copy);
-    }
-    
-    /**
-     * Validate project data
-     *
-     * @param array $data Project data
-     * @return array Validation result with 'valid' and 'errors' keys
-     */
-    public function validateProjectData($data)
-    {
-        $errors = [];
-        
-        // Check required fields
-        if (!isset($data['title']) || empty($data['title'])) {
-            $errors['title'] = 'Title is required';
-        }
-        
-        if (!isset($data['itemtype']) || empty($data['itemtype'])) {
-            $errors['itemtype'] = 'Item type is required';
-        } elseif (!in_array($data['itemtype'], $this->validProjectTypes)) {
-            $errors['itemtype'] = 'Invalid item type';
-        }
-        
-        // Validate metadata if present
-        if (isset($data['metadata']) && !empty($data['metadata'])) {
-            $metadata = is_string($data['metadata']) 
-                ? json_decode($data['metadata'], true) 
-                : $data['metadata'];
-            
-            if (is_array($metadata)) {
-                // Validate numerical values
-                if (isset($metadata['surface']) && !is_numeric($metadata['surface'])) {
-                    $errors['metadata.surface'] = 'Surface must be a number';
-                }
-                
-                if (isset($metadata['volume']) && !is_numeric($metadata['volume'])) {
-                    $errors['metadata.volume'] = 'Volume must be a number';
-                }
-                
-                if (isset($metadata['cost']) && !is_numeric($metadata['cost'])) {
-                    $errors['metadata.cost'] = 'Cost must be a number';
-                }
-                
-                // Validate dates
-                if (isset($metadata['start_date']) && !strtotime($metadata['start_date'])) {
-                    $errors['metadata.start_date'] = 'Invalid start date format';
-                }
-                
-                if (isset($metadata['end_date']) && !strtotime($metadata['end_date'])) {
-                    $errors['metadata.end_date'] = 'Invalid end date format';
-                }
-                
-                // Validate date range
-                if (isset($metadata['start_date']) && isset($metadata['end_date'])) {
-                    $start = strtotime($metadata['start_date']);
-                    $end = strtotime($metadata['end_date']);
-                    
-                    if ($start && $end && $start > $end) {
-                        $errors['metadata.date_range'] = 'Start date cannot be after end date';
-                    }
-                }
-            } else {
-                $errors['metadata'] = 'Metadata must be a valid JSON object';
-            }
-        }
-        
-        return [
-            'valid' => empty($errors),
-            'errors' => $errors
-        ];
-    }
+
+
 }

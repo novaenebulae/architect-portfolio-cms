@@ -2,7 +2,6 @@
 namespace Models;
 
 use Core\Model;
-use Exception;
 use Utils\TokenGenerator;
 
 /**

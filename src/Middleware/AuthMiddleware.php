@@ -53,16 +53,30 @@ class AuthMiddleware
     {
         // Check if user is authenticated
         if (!$this->auth->isAuthenticated()) {
-            // Store the intended URL for redirection after login
-            $intendedUrl = $request->getUri();
-            $this->session->set('intended_url', $intendedUrl);
+            // Check if this is an API request
+            $path = $request->getPath();
+            $isApiRequest = strpos($path, '/api/') === 0;
+            
+            if ($isApiRequest) {
+                // Return JSON error response for API calls
+                $response = new Response();
+                return $response->json([
+                    'success' => false,
+                    'message' => 'Authentication required',
+                    'error' => 'Unauthorized'
+                ], 401);
+            } else {
+                // Store the intended URL for redirection after login
+                $intendedUrl = $request->getUri();
+                $this->session->set('intended_url', $intendedUrl);
 
-            // Add flash message
-            $this->session->flash('error', 'Veuillez vous connecter pour accéder à cette page');
+                // Add flash message
+                $this->session->flash('error', 'Veuillez vous connecter pour accéder à cette page');
 
-            // Redirect to login page
-            $response = new Response();
-            return $response->redirect('/auth/login');
+                // Redirect to login page
+                $response = new Response();
+                return $response->redirect('/auth/login');
+            }
         }
 
         // Check if session needs renewal

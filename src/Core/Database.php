@@ -1,9 +1,10 @@
 <?php
 namespace Core;
 
+use Exception;
 use PDO;
 use PDOException;
-use Exception;
+use PDOStatement;
 
 /**
  * Database Class
@@ -93,7 +94,7 @@ class Database
      * @param string $sql SQL query
      * @param array $params Parameters for the query
      * @throws PDOException If query fails
-     * @return \PDOStatement
+     * @return PDOStatement
      */
     public function query($sql, $params = [])
     {
@@ -155,9 +156,21 @@ class Database
      */
     public function execute($sql, $params = [])
     {
-        return $this->query($sql, $params)->rowCount();
+        try {
+            error_log("Database::execute SQL: {$sql}");
+            error_log("Database::execute params: " . json_encode($params));
+            
+            $stmt = $this->query($sql, $params);
+            $rowCount = $stmt->rowCount();
+            
+            error_log("Database::execute affected rows: {$rowCount}");
+            return $rowCount;
+        } catch (\PDOException $e) {
+            error_log("Database::execute error: " . $e->getMessage());
+            throw $e; // Re-throw to allow caller to handle it
+        }
     }
-    
+
     /**
      * Insert a record and return the last insert ID
      *
@@ -168,18 +181,49 @@ class Database
      */
     public function insert($table, $data)
     {
-        // Build column and placeholder lists
-        $columns = implode(', ', array_keys($data));
-        $placeholders = implode(', ', array_fill(0, count($data), '?'));
-        
-        // Build SQL query
-        $sql = "INSERT INTO $table ($columns) VALUES ($placeholders)";
-        
-        // Execute query
-        $this->query($sql, array_values($data));
-        
-        // Return last insert ID
-        return $this->pdo->lastInsertId();
+        try {
+            error_log("Database::insert - Table: $table");
+            error_log("Database::insert - Data: " . print_r($data, true));
+
+            // Build column and placeholder lists
+            $columns = implode(', ', array_keys($data));
+            $placeholders = implode(', ', array_fill(0, count($data), '?'));
+
+            // Build SQL query
+            $sql = "INSERT INTO $table ($columns) VALUES ($placeholders)";
+            error_log("Database::insert - SQL: $sql");
+            error_log("Database::insert - Values: " . print_r(array_values($data), true));
+
+            // Execute query
+            $stmt = $this->pdo->prepare($sql);
+            $result = $stmt->execute(array_values($data));
+
+            if (!$result) {
+                error_log("Database::insert - Execution failed");
+                error_log("Database::insert - Error info: " . print_r($stmt->errorInfo(), true));
+                error_log("Database::insert - PDO error info: " . print_r($this->pdo->errorInfo(), true));
+                return false;
+            }
+
+            // Return last insert ID
+            $lastId = $this->pdo->lastInsertId();
+            error_log("Database::insert - Last insert ID: " . $lastId);
+
+            // Vérifier que l'enregistrement a bien été inséré
+            $checkStmt = $this->pdo->prepare("SELECT COUNT(*) FROM $table WHERE id = ?");
+            $checkStmt->execute([$lastId]);
+            $count = $checkStmt->fetchColumn();
+            error_log("Database::insert - Verification count: " . $count);
+
+            return $lastId;
+
+        } catch (PDOException $e) {
+            error_log("Database::insert - PDOException: " . $e->getMessage());
+            error_log("Database::insert - SQL State: " . $e->errorInfo[0]);
+            error_log("Database::insert - Driver code: " . $e->errorInfo[1]);
+            error_log("Database::insert - Driver message: " . $e->errorInfo[2]);
+            throw $e;
+        }
     }
     
     /**
@@ -194,6 +238,14 @@ class Database
      */
     public function update($table, $data, $where, $params = [])
     {
+        error_log("Database::update for table {$table} with data: " . json_encode($data));
+        
+        // Check if data is empty
+        if (empty($data)) {
+            error_log("Error: No data provided for update operation on table {$table}");
+            return false;
+        }
+        
         // Build set clause
         $set = [];
         foreach ($data as $column => $value) {
@@ -203,12 +255,21 @@ class Database
         
         // Build SQL query
         $sql = "UPDATE $table SET $set WHERE $where";
+        error_log("SQL query: {$sql}");
         
         // Combine data and where parameters
-        $params = array_merge(array_values($data), $params);
+        $combinedParams = array_merge(array_values($data), $params);
+        error_log("Query parameters: " . json_encode($combinedParams));
         
-        // Execute query
-        return $this->execute($sql, $params);
+        try {
+            // Execute query
+            $result = $this->execute($sql, $combinedParams);
+            error_log("Update result for table {$table}: " . var_export($result, true));
+            return $result;
+        } catch (\PDOException $e) {
+            error_log("Database update error for table {$table}: " . $e->getMessage());
+            return false;
+        }
     }
     
     /**
