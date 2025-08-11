@@ -552,10 +552,11 @@ class AdminProjectController extends Controller
         try {
             // Delete project images and gallery files
             $images = $this->imageModel->getProjectImages($id);
+            $fileUpload = new FileUpload();
+
             if ($images) {
-                $fileUpload = new FileUpload();
                 foreach ($images as $image) {
-                    // Delete image files from filesystem
+                    // Delete image files from filesystem (individual files)
                     $fileUpload->deleteImage($id, $image['filename']);
 
                     // Delete image record from database
@@ -563,14 +564,28 @@ class AdminProjectController extends Controller
                 }
             }
 
+            // Delete the entire project directory and all remaining files
+            $directoryDeleted = $fileUpload->deleteProjectDirectory($id);
+
+            if (!$directoryDeleted) {
+                error_log("Warning: Failed to completely delete project directory for project $id");
+                // Try to clean up empty directories as fallback
+                $fileUpload->cleanupEmptyDirectories($id);
+            }
+
             // Delete the project from database
             $result = $this->itemModel->deleteProject($id);
             if (!$result) {
-                throw new Exception("Failed to delete project");
+                throw new Exception("Failed to delete project from database");
             }
 
             // Success message
-            $this->flash('success', 'Project and related files deleted successfully');
+            if ($directoryDeleted) {
+                $this->flash('success', 'Project and all related files deleted successfully');
+            } else {
+                $this->flash('success', 'Project deleted successfully (some files may remain)');
+            }
+
             header('Location: /admin/projects');
             exit;
 

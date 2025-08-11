@@ -118,12 +118,19 @@ class FileController extends Controller
     }
 
     /**
-     * Upload images to a project (Version améliorée avec limite augmentée)
+     * Upload images to a project (Version avec validation des limites PHP)
      */
     public function upload(Request $request)
     {
         try {
             error_log("FileController::upload - Début");
+
+            // Vérifier d'abord les limites PHP
+            $phpLimitCheck = $this->checkPhpUploadLimits();
+            if (!$phpLimitCheck['success']) {
+                error_log("PHP upload limits exceeded: " . $phpLimitCheck['message']);
+                return ApiResponse::makeError($phpLimitCheck['message'], ['php_limits' => $phpLimitCheck['details']], 400);
+            }
 
             $projectId = $request->getRouteParam('id');
             if (!$projectId) {
@@ -143,24 +150,38 @@ class FileController extends Controller
 
             $files = $this->restructureFiles($_FILES['images']);
 
-            // Augmenter la limite à 30 images
-            if (count($files) > 30) {
-                return ApiResponse::makeError('Trop de fichiers', ['files' => 'Maximum 30 fichiers autorisés par upload'], 400);
+            // Limiter selon la configuration PHP
+            $maxFiles = min(30, (int)ini_get('max_file_uploads'));
+            if (count($files) > $maxFiles) {
+                return ApiResponse::makeError(
+                    "Trop de fichiers",
+                    ['files' => "Maximum $maxFiles fichiers autorisés par upload (limite PHP: " . ini_get('max_file_uploads') . ")"],
+                    400
+                );
             }
 
+            error_log("Traitement de " . count($files) . " fichiers");
+
             $results = [];
-            $success = true;
-            $errors = [];
             $processedCount = 0;
+            $errors = [];
+
+            // Augmenter les limites de temps et mémoire pour le traitement multiple
+            set_time_limit(300); // 5 minutes
+            ini_set('memory_limit', '512M');
 
             // Commencer la transaction
             $this->db->beginTransaction();
 
             try {
                 foreach ($files as $index => $file) {
+                    error_log("Traitement du fichier #$index: " . $file['name']);
+
                     // Ignorer les fichiers avec des erreurs d'upload
                     if ($file['error'] !== UPLOAD_ERR_OK) {
-                        error_log("Fichier ignoré à cause d'une erreur d'upload: " . $file['name'] . " (erreur: " . $file['error'] . ")");
+                        $errorMsg = $this->getUploadErrorMessage($file['error']);
+                        error_log("Fichier ignoré à cause d'une erreur d'upload: " . $file['name'] . " - " . $errorMsg);
+                        $errors[] = $file['name'] . ': ' . $errorMsg;
                         continue;
                     }
 
@@ -169,20 +190,32 @@ class FileController extends Controller
 
                     if ($result['success']) {
                         $processedCount++;
+                        error_log("Fichier traité avec succès: " . $file['name']);
                     } else {
-                        $success = false;
                         $errors[] = $result['message'] . ' (fichier: ' . $result['original_name'] . ')';
+                        error_log("Échec du traitement: " . $result['message'] . ' pour ' . $file['name']);
+                    }
+
+                    // Libérer la mémoire après chaque fichier
+                    if (function_exists('gc_collect_cycles')) {
+                        gc_collect_cycles();
                     }
                 }
 
                 // Considérer l'opération comme réussie si au moins une image a été traitée
                 if ($processedCount > 0) {
                     $this->safeCommit();
-                    $message = $processedCount . ' fichier(s) uploadé(s) avec succès';
+                    $message = "$processedCount fichier(s) uploadé(s) avec succès";
                     if (!empty($errors)) {
-                        $message .= '. Quelques erreurs ont été ignorées.';
+                        $message .= '. ' . count($errors) . ' erreur(s) ignorée(s).';
                     }
-                    return ApiResponse::makeSuccess($results, $message);
+
+                    return ApiResponse::makeSuccess([
+                        'processed' => $processedCount,
+                        'total' => count($files),
+                        'errors' => $errors,
+                        'results' => $results
+                    ], $message);
                 } else {
                     $this->safeRollback();
                     return ApiResponse::makeError('Aucun fichier n\'a pu être traité', $errors, 400);
@@ -195,8 +228,100 @@ class FileController extends Controller
 
         } catch (Exception $e) {
             error_log("Erreur fatale dans FileController::upload: " . $e->getMessage());
+            error_log("Stack trace: " . $e->getTraceAsString());
             return ApiResponse::makeServerError('Erreur serveur: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Check PHP upload limits
+     *
+     * @return array Check result
+     */
+    protected function checkPhpUploadLimits()
+    {
+        $postMaxSize = $this->parsePhpSize(ini_get('post_max_size'));
+        $uploadMaxFilesize = $this->parsePhpSize(ini_get('upload_max_filesize'));
+        $maxFileUploads = (int)ini_get('max_file_uploads');
+        $memoryLimit = $this->parsePhpSize(ini_get('memory_limit'));
+
+        $details = [
+            'post_max_size' => ini_get('post_max_size'),
+            'upload_max_filesize' => ini_get('upload_max_filesize'),
+            'max_file_uploads' => $maxFileUploads,
+            'memory_limit' => ini_get('memory_limit')
+        ];
+
+        // Vérifier la taille POST globale
+        $contentLength = isset($_SERVER['CONTENT_LENGTH']) ? (int)$_SERVER['CONTENT_LENGTH'] : 0;
+
+        if ($contentLength > $postMaxSize) {
+            return [
+                'success' => false,
+                'message' => 'La taille totale des fichiers dépasse la limite PHP post_max_size (' . ini_get('post_max_size') . ')',
+                'details' => $details
+            ];
+        }
+
+        // Si pas de fichiers dans $_FILES, c'est probablement dû aux limites PHP
+        if (empty($_FILES) && $contentLength > 0) {
+            return [
+                'success' => false,
+                'message' => 'Aucun fichier reçu. Vérifiez les limites PHP (post_max_size: ' . ini_get('post_max_size') . ', max_file_uploads: ' . $maxFileUploads . ')',
+                'details' => $details
+            ];
+        }
+
+        return [
+            'success' => true,
+            'message' => 'Limites PHP OK',
+            'details' => $details
+        ];
+    }
+
+    /**
+     * Parse PHP size notation to bytes
+     *
+     * @param string $size Size notation (e.g., "2M", "1G")
+     * @return int Size in bytes
+     */
+    protected function parsePhpSize($size)
+    {
+        $size = trim($size);
+        $unit = strtolower(substr($size, -1));
+        $value = (int)substr($size, 0, -1);
+
+        switch ($unit) {
+            case 'g':
+                return $value * 1024 * 1024 * 1024;
+            case 'm':
+                return $value * 1024 * 1024;
+            case 'k':
+                return $value * 1024;
+            default:
+                return (int)$size;
+        }
+    }
+
+    /**
+     * Get upload error message
+     *
+     * @param int $errorCode PHP upload error code
+     * @return string Error message
+     */
+    protected function getUploadErrorMessage($errorCode)
+    {
+        $errorMessages = [
+            UPLOAD_ERR_INI_SIZE => "Le fichier dépasse la limite upload_max_filesize de PHP (" . ini_get('upload_max_filesize') . ")",
+            UPLOAD_ERR_FORM_SIZE => "Le fichier dépasse la limite MAX_FILE_SIZE du formulaire",
+            UPLOAD_ERR_PARTIAL => "Le fichier n'a été que partiellement uploadé",
+            UPLOAD_ERR_NO_FILE => "Aucun fichier n'a été uploadé",
+            UPLOAD_ERR_NO_TMP_DIR => "Dossier temporaire manquant sur le serveur",
+            UPLOAD_ERR_CANT_WRITE => "Échec de l'écriture du fichier sur le disque",
+            UPLOAD_ERR_EXTENSION => "Upload arrêté par une extension PHP"
+        ];
+
+        return $errorMessages[$errorCode] ?? "Erreur d'upload inconnue (code: $errorCode)";
     }
 
     /**
@@ -324,14 +449,14 @@ class FileController extends Controller
 
         if (isset($files['name']) && is_array($files['name'])) {
             for ($i = 0; $i < count($files['name']); $i++) {
-                // Ne traiter que les fichiers valides (sans erreur UPLOAD_ERR_NO_FILE)
-                if (!empty($files['name'][$i]) && $files['error'][$i] !== UPLOAD_ERR_NO_FILE) {
+                // Ne traiter que les fichiers avec un nom non vide
+                if (!empty($files['name'][$i])) {
                     $result[] = [
                         'name' => $files['name'][$i],
-                        'type' => $files['type'][$i],
-                        'tmp_name' => $files['tmp_name'][$i],
-                        'error' => $files['error'][$i],
-                        'size' => $files['size'][$i],
+                        'type' => $files['type'][$i] ?? '',
+                        'tmp_name' => $files['tmp_name'][$i] ?? '',
+                        'error' => $files['error'][$i] ?? UPLOAD_ERR_NO_FILE,
+                        'size' => $files['size'][$i] ?? 0,
                     ];
                 }
             }

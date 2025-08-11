@@ -1,14 +1,14 @@
 <?php
 namespace Core;
 
-    use Exception;
-    use finfo;
+use Exception;
+use finfo;
 
-    /**
-     * FileUpload Class
-     *
-     * Handles file uploads, validation, and directory management for project images
-     */
+/**
+ * FileUpload Class
+ *
+ * Handles file uploads, validation, and directory management for project images
+ */
 class FileUpload
 {
     /**
@@ -318,7 +318,6 @@ class FileUpload
         return $this->getImageSizeDirectory($projectId, $size) . $filename;
     }
 
-
     /**
      * Delete an image and all its sizes
      *
@@ -345,4 +344,130 @@ class FileUpload
         return $success;
     }
 
+    /**
+     * Delete entire project directory and all its contents
+     *
+     * @param int $projectId Project ID
+     * @return bool Whether the deletion was successful
+     */
+    public function deleteProjectDirectory($projectId)
+    {
+        $projectDir = $this->getProjectDirectory($projectId);
+
+        if (!is_dir($projectDir)) {
+            error_log("Project directory does not exist: " . $projectDir);
+            return true; // Consider it successful if directory doesn't exist
+        }
+
+        error_log("Deleting project directory: " . $projectDir);
+
+        return $this->recursiveRemoveDirectory($projectDir);
+    }
+
+    /**
+     * Recursively remove a directory and all its contents
+     *
+     * @param string $dir Directory path
+     * @return bool Whether the removal was successful
+     */
+    protected function recursiveRemoveDirectory($dir)
+    {
+        if (!is_dir($dir)) {
+            return false;
+        }
+
+        try {
+            // Get all files and directories
+            $items = array_diff(scandir($dir), ['.', '..']);
+
+            foreach ($items as $item) {
+                $path = $dir . DIRECTORY_SEPARATOR . $item;
+
+                if (is_dir($path)) {
+                    // Recursively delete subdirectory
+                    if (!$this->recursiveRemoveDirectory($path)) {
+                        error_log("Failed to remove subdirectory: " . $path);
+                        return false;
+                    }
+                } else {
+                    // Delete file
+                    if (!unlink($path)) {
+                        error_log("Failed to delete file: " . $path);
+                        return false;
+                    }
+                }
+            }
+
+            // Finally, remove the directory itself
+            if (!rmdir($dir)) {
+                error_log("Failed to remove directory: " . $dir);
+                return false;
+            }
+
+            error_log("Successfully removed directory: " . $dir);
+            return true;
+
+        } catch (Exception $e) {
+            error_log("Exception while removing directory " . $dir . ": " . $e->getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Clean up empty directories in the project directory
+     *
+     * @param int $projectId Project ID
+     * @return bool Whether the cleanup was successful
+     */
+    public function cleanupEmptyDirectories($projectId)
+    {
+        $projectDir = $this->getProjectDirectory($projectId);
+
+        if (!is_dir($projectDir)) {
+            return true;
+        }
+
+        $success = true;
+        $subdirs = ['thumb', 'medium', 'original']; // Reverse order to clean from deepest to shallowest
+
+        foreach ($subdirs as $subdir) {
+            $path = $projectDir . $subdir;
+            if (is_dir($path) && $this->isDirectoryEmpty($path)) {
+                if (!rmdir($path)) {
+                    error_log("Failed to remove empty directory: " . $path);
+                    $success = false;
+                } else {
+                    error_log("Removed empty directory: " . $path);
+                }
+            }
+        }
+
+        // Finally, check if the project directory itself is empty and remove it
+        if (is_dir($projectDir) && $this->isDirectoryEmpty($projectDir)) {
+            if (!rmdir($projectDir)) {
+                error_log("Failed to remove empty project directory: " . $projectDir);
+                $success = false;
+            } else {
+                error_log("Removed empty project directory: " . $projectDir);
+            }
+        }
+
+        return $success;
+    }
+
+    /**
+     * Check if a directory is empty
+     *
+     * @param string $dir Directory path
+     * @return bool Whether the directory is empty
+     */
+    protected function isDirectoryEmpty($dir)
+    {
+        if (!is_dir($dir)) {
+            return true;
+        }
+
+        $items = array_diff(scandir($dir), ['.', '..']);
+        return empty($items);
+    }
 }
