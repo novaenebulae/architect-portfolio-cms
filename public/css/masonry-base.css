@@ -1,0 +1,182 @@
+/* Masonry.js Base Layout Styles */
+
+/* CSS Custom Properties */
+:root {
+    --masonry-gutter: 20px;
+    --masonry-item-bg: #ffffff;
+    --masonry-item-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    --masonry-item-radius: 0px;
+    --masonry-transition: 0.3s ease;
+    --overlay-bg: rgba(0,0,0,0.8);
+    --text-primary: #333333;
+    --text-secondary: #666666;
+    --accent-color: #007bff;
+}
+
+/* Masonry Container */
+.masonry-grid {
+    margin: 0 auto;
+    padding: var(--masonry-gutter);
+    max-width: 1400px;
+}
+
+/* Base Masonry Item */
+.masonry-item {
+    background: var(--masonry-item-bg);
+    border-radius: var(--masonry-item-radius);
+    box-shadow: var(--masonry-item-shadow);
+    margin-bottom: var(--masonry-gutter);
+    overflow: hidden;
+    transition: transform var(--masonry-transition), box-shadow var(--masonry-transition);
+    position: relative;
+}
+
+.masonry-item:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+}
+
+/* Masonry Item Sizing Classes */
+.masonry-item--width-1 {
+    /* Standard width - defined per breakpoint */
+}
+
+.masonry-item--width-2 {
+    /* Double width - defined per breakpoint */
+}
+
+.masonry-item--height-small {
+    min-height: 200px;
+}
+
+.masonry-item--height-medium {
+    min-height: 300px;
+}
+
+.masonry-item--height-large {
+    min-height: 450px;
+}
+
+/* Logo tile doit être carré et compact dans l'état normal */
+.masonry-item--logo:not(.logo-tile--width-expanded) {
+    aspect-ratio: 1;
+    min-height: auto;
+    height: 180px; /* Taille fixe plus compacte */
+}
+
+/* Logo tile étendu garde sa hauteur naturelle */
+.masonry-item--logo.logo-tile--width-expanded {
+    aspect-ratio: auto;
+    height: 180px; /* Même hauteur que l'état fermé */
+}
+
+/* Responsive Breakpoints */
+
+/* Desktop: 4 columns */
+@media (min-width: 1200px) {
+    .masonry-item {
+        width: calc(25% - 15px);
+    }
+    
+    .masonry-item--width-2 {
+        width: calc(50% - 10px);
+    }
+}
+
+/* Tablet: 3 columns */
+@media (min-width: 768px) and (max-width: 1199px) {
+    .masonry-item {
+        width: calc(33.33% - 13px);
+    }
+    
+    .masonry-item--width-2 {
+        width: calc(66.66% - 7px);
+    }
+}
+
+/* Mobile: 2 columns */
+@media (max-width: 767px) {
+    .masonry-grid {
+        padding: 10px;
+    }
+    
+    .masonry-item {
+        width: calc(50% - 10px);
+        margin-bottom: 10px;
+    }
+    
+    .masonry-item--width-2 {
+        width: calc(100% - 5px);
+    }
+    
+    .masonry-item--height-small {
+        min-height: 150px;
+    }
+    
+    .masonry-item--height-medium {
+        min-height: 200px;
+    }
+    
+    .masonry-item--height-large {
+        min-height: 300px;
+    }
+}
+
+/* Mobile Small: 1 column */
+@media (max-width: 480px) {
+    .masonry-item {
+        width: calc(100% - 5px);
+    }
+    
+    .masonry-item--width-2 {
+        width: calc(100% - 5px);
+    }
+}
+
+/* Base styling for all tile content */
+.masonry-item * {
+    box-sizing: border-box;
+}
+
+.masonry-item img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Project tile images need to fill container */
+.masonry-item--project .project-tile__image {
+    height: 100% !important;
+    object-fit: cover;
+}
+
+/* Loading state */
+.masonry-item.loading {
+    opacity: 0.7;
+}
+
+.masonry-item.loading::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 20px;
+    height: 20px;
+    margin: -10px 0 0 -10px;
+    border: 2px solid var(--accent-color);
+    border-radius: 50%;
+    border-top-color: transparent;
+    animation: spin 1s linear infinite;
+    z-index: 10;
+}
+
+/* States for expanding tiles */
+.masonry-item--expanding {
+    transition: all 0.3s ease;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

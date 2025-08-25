@@ -1,0 +1,511 @@
+/* Masonry Animations and Transitions */
+
+/* Animation Variables */
+:root {
+    --animation-fast: 0.2s;
+    --animation-normal: 0.3s;
+    --animation-slow: 0.5s;
+    --easing-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+    --easing-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    --easing-ease-out: cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* Masonry Layout Animations */
+.masonry-grid {
+    transition: height var(--animation-normal) var(--easing-smooth);
+}
+
+.masonry-item {
+    transition: 
+        transform var(--animation-normal) var(--easing-smooth),
+        box-shadow var(--animation-normal) var(--easing-smooth),
+        opacity var(--animation-normal) var(--easing-smooth);
+}
+
+/* Item Entrance Animations */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes fadeInScale {
+    from {
+        opacity: 0;
+        transform: scale(0.8);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.masonry-item.animate-in {
+    animation: fadeInUp var(--animation-slow) var(--easing-smooth);
+}
+
+.masonry-item.animate-scale {
+    animation: fadeInScale var(--animation-normal) var(--easing-bounce);
+}
+
+/* Text Tile Expansion Animation */
+.text-tile__content {
+    transition: 
+        height var(--animation-normal) var(--easing-smooth),
+        max-height var(--animation-normal) var(--easing-smooth);
+    overflow: hidden;
+}
+
+.text-tile--expanding .text-tile__content {
+    transition: height var(--animation-slow) var(--easing-smooth);
+}
+
+.text-tile__toggle {
+    transition: 
+        background-color var(--animation-fast) var(--easing-smooth),
+        color var(--animation-fast) var(--easing-smooth),
+        transform var(--animation-fast) var(--easing-smooth);
+}
+
+.text-tile__toggle:active {
+    transform: scale(0.95);
+}
+
+.text-tile__toggle i {
+    transition: transform var(--animation-normal) var(--easing-smooth);
+}
+
+.text-tile--expanded .text-tile__toggle i {
+    transform: rotate(180deg);
+}
+
+.text-tile__preview,
+.text-tile__full {
+    transition: 
+        opacity var(--animation-fast) var(--easing-smooth),
+        transform var(--animation-fast) var(--easing-smooth);
+}
+
+.text-tile--expanding .text-tile__preview {
+    opacity: 0;
+    transform: translateY(-10px);
+}
+
+.text-tile--expanding .text-tile__full {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+.text-tile--expanded .text-tile__full {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* Project Tile Hover Animations */
+.project-tile__image {
+    transition: 
+        transform var(--animation-normal) var(--easing-smooth),
+        filter var(--animation-normal) var(--easing-smooth);
+}
+
+.project-tile:hover .project-tile__image {
+    transform: scale(1.05);
+}
+
+.project-tile__overlay {
+    transition: 
+        opacity var(--animation-normal) var(--easing-smooth),
+        transform var(--animation-normal) var(--easing-smooth),
+        background var(--animation-normal) var(--easing-smooth);
+    transform: translateY(20px);
+    opacity: 0;
+}
+
+.project-tile:hover .project-tile__overlay {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.project-tile__info > * {
+    transition: transform var(--animation-fast) var(--easing-smooth);
+    transform: translateY(10px);
+}
+
+.project-tile:hover .project-tile__info > * {
+    transform: translateY(0);
+}
+
+.project-tile__info > *:nth-child(1) { transition-delay: 0s; }
+.project-tile__info > *:nth-child(2) { transition-delay: 0.05s; }
+.project-tile__info > *:nth-child(3) { transition-delay: 0.1s; }
+.project-tile__info > *:nth-child(4) { transition-delay: 0.15s; }
+
+/* Image Tile Hover Animations */
+.image-tile__image {
+    transition: 
+        transform var(--animation-normal) var(--easing-smooth),
+        filter var(--animation-normal) var(--easing-smooth);
+}
+
+.image-tile:hover .image-tile__image {
+    transform: scale(1.02);
+}
+
+.image-tile__overlay {
+    transition: 
+        opacity var(--animation-normal) var(--easing-smooth),
+        background var(--animation-normal) var(--easing-smooth);
+}
+
+.image-tile__fullscreen {
+    transition: 
+        all var(--animation-fast) var(--easing-bounce),
+        background-color var(--animation-fast) var(--easing-smooth);
+    transform: scale(1);
+}
+
+.image-tile__fullscreen:hover {
+    transform: scale(1.1);
+}
+
+.image-tile__fullscreen:active {
+    transform: scale(0.95);
+}
+
+/* Logo Tile Animations */
+.logo-tile__image img {
+    transition: 
+        transform var(--animation-normal) var(--easing-smooth),
+        filter var(--animation-normal) var(--easing-smooth);
+}
+
+.logo-tile:hover .logo-tile__image img {
+    transform: scale(1.05);
+}
+
+.logo-tile__contact-btn {
+    transition: 
+        background-color var(--animation-fast) var(--easing-smooth),
+        transform var(--animation-fast) var(--easing-bounce);
+}
+
+.logo-tile__contact-btn:hover {
+    transform: scale(1.1);
+}
+
+.logo-tile__contact-btn:active {
+    transform: scale(0.9);
+}
+
+/* Contact Overlay Animations */
+@keyframes overlayFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes overlaySlideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes overlayFadeOut {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes overlaySlideDown {
+    from {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(30px) scale(0.95);
+    }
+}
+
+.contact-overlay {
+    animation: overlayFadeIn var(--animation-normal) var(--easing-smooth);
+}
+
+.contact-overlay.closing {
+    animation: overlayFadeOut var(--animation-fast) var(--easing-smooth);
+}
+
+.contact-overlay__content {
+    animation: overlaySlideUp var(--animation-normal) var(--easing-smooth);
+}
+
+.contact-overlay.closing .contact-overlay__content {
+    animation: overlaySlideDown var(--animation-fast) var(--easing-smooth);
+}
+
+.contact-overlay__close {
+    transition: 
+        background-color var(--animation-fast) var(--easing-smooth),
+        color var(--animation-fast) var(--easing-smooth),
+        transform var(--animation-fast) var(--easing-smooth);
+}
+
+.contact-overlay__close:hover {
+    transform: rotate(90deg);
+}
+
+.contact-overlay__close:active {
+    transform: rotate(90deg) scale(0.9);
+}
+
+/* Image Viewer Animations */
+@keyframes viewerFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes viewerImageFadeIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes viewerSlideLeft {
+    from {
+        opacity: 0;
+        transform: translateX(50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes viewerSlideRight {
+    from {
+        opacity: 0;
+        transform: translateX(-50px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+.image-viewer {
+    animation: viewerFadeIn var(--animation-normal) var(--easing-smooth);
+}
+
+.image-viewer.closing {
+    animation: overlayFadeOut var(--animation-fast) var(--easing-smooth);
+}
+
+.image-viewer__image {
+    animation: viewerImageFadeIn var(--animation-normal) var(--easing-smooth);
+    transition: 
+        opacity var(--animation-fast) var(--easing-smooth),
+        transform var(--animation-fast) var(--easing-smooth);
+}
+
+.image-viewer__image.slide-left {
+    animation: viewerSlideLeft var(--animation-normal) var(--easing-smooth);
+}
+
+.image-viewer__image.slide-right {
+    animation: viewerSlideRight var(--animation-normal) var(--easing-smooth);
+}
+
+.image-viewer__nav {
+    transition: 
+        background-color var(--animation-fast) var(--easing-smooth),
+        transform var(--animation-fast) var(--easing-smooth),
+        opacity var(--animation-fast) var(--easing-smooth);
+    opacity: 0.7;
+}
+
+.image-viewer__nav:hover {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.image-viewer__nav:active {
+    transform: scale(0.95);
+}
+
+.image-viewer__close {
+    transition: 
+        background-color var(--animation-fast) var(--easing-smooth),
+        transform var(--animation-fast) var(--easing-smooth);
+    opacity: 0.8;
+}
+
+.image-viewer__close:hover {
+    opacity: 1;
+    transform: rotate(90deg);
+}
+
+.image-viewer__info {
+    animation: fadeInUp var(--animation-normal) var(--easing-smooth) 0.1s;
+}
+
+/* Width expansion animations for text tiles and logo */
+.masonry-item--expanding {
+    transition:
+            width var(--animation-normal) var(--easing-smooth),
+            transform var(--animation-normal) var(--easing-smooth);
+}
+
+/* Smooth transitions for width changes */
+.text-tile--width-expanded,
+.logo-tile--width-expanded {
+    transition: all var(--animation-normal) var(--easing-smooth);
+}
+
+/* Loading Animations */
+@keyframes pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.5;
+    }
+}
+
+@keyframes shimmer {
+    0% {
+        background-position: -468px 0;
+    }
+    100% {
+        background-position: 468px 0;
+    }
+}
+
+.masonry-item.loading {
+    animation: pulse 1.5s ease-in-out infinite;
+}
+
+.masonry-item.loading::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    background-size: 468px 100%;
+    animation: shimmer 1.2s ease-in-out infinite;
+}
+
+/* Responsive Animation Adjustments */
+@media (max-width: 767px) {
+    :root {
+        --animation-fast: 0.15s;
+        --animation-normal: 0.25s;
+        --animation-slow: 0.4s;
+    }
+    
+    .text-tile--expanding .text-tile__content {
+        transition: height var(--animation-normal) var(--easing-smooth);
+    }
+    
+    .project-tile:hover .project-tile__image {
+        transform: scale(1.02);
+    }
+    
+    .image-tile:hover .image-tile__image {
+        transform: scale(1.01);
+    }
+}
+
+/* Reduced Motion Accessibility */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+    
+    .masonry-item:hover {
+        transform: none;
+    }
+    
+    .project-tile:hover .project-tile__image,
+    .image-tile:hover .image-tile__image {
+        transform: none;
+    }
+    
+    .text-tile__toggle i {
+        transition: none;
+    }
+    
+    .text-tile--expanded .text-tile__toggle i {
+        transform: rotate(180deg);
+    }
+}
+
+/* Hardware Acceleration Hints */
+.masonry-item,
+.project-tile__image,
+.image-tile__image,
+.text-tile__content,
+.contact-overlay__content,
+.image-viewer__image {
+    will-change: transform;
+    transform: translateZ(0);
+    backface-visibility: hidden;
+}
+
+/* Performance Optimizations */
+.masonry-item:hover {
+    will-change: transform, box-shadow;
+}
+
+.text-tile--expanding .text-tile__content {
+    will-change: height;
+}
+
+.project-tile:hover .project-tile__image,
+.image-tile:hover .image-tile__image {
+    will-change: transform;
+}
+
+/* Clean up will-change after animations */
+.masonry-item:not(:hover) {
+    will-change: auto;
+}
+
+.text-tile:not(.text-tile--expanding) .text-tile__content {
+    will-change: auto;
+}
+
+.project-tile:not(:hover) .project-tile__image,
+.image-tile:not(:hover) .image-tile__image {
+    will-change: auto;
+}

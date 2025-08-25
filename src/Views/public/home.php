@@ -1,84 +1,180 @@
-<!-- Dans src/Views/public/home.php -->
-<div class="hero-section bg-light py-5">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-8 mx-auto text-center">
-                <h1 class="display-4">Architecture Portfolio</h1>
-                <p class="lead">Discover our architectural projects showcasing innovation, sustainability, and timeless design.</p>
-            </div>
-        </div>
-    </div>
-</div>
+<main class="masonry-page">
+    <div class="masonry-container">
 
-<div class="container my-5">
-    <?php if (empty($projects)): ?>
-        <div class="text-center">
-            <h3>No projects available yet. Check back soon!</h3>
-        </div>
-    <?php else: ?>
-        <div class="row">
-            <?php foreach ($projects as $project): ?>
-                <div class="col-md-6 col-lg-4 mb-4">
-                    <div class="card h-100">
-                        <?php if (!empty($project['image_url'])): ?>
-                            <img src="<?= $project['image_url'] ?>"
-                                 class="card-img-top"
-                                 alt="<?= $this->escape($project['title']) ?>"
-                                 style="height: 250px; object-fit: cover;">
-                        <?php else: ?>
-                            <div class="card-img-top bg-light d-flex align-items-center justify-content-center"
-                                 style="height: 250px;">
-                                <span class="text-muted">No Image</span>
-                            </div>
-                        <?php endif; ?>
+        <!-- Logo Tile -->
+        <?php if (!empty($cabinet_info)): ?>
+            <article class="masonry-item masonry-item--logo" data-cabinet-info="<?= $this->escape(json_encode($cabinet_info)) ?>">
+                <div class="logo-tile">
+                    <div class="logo-tile__content">
+                        <div class="logo-tile__logo-section">
+                            <a href="/" class="logo-tile__link">
+                                <div class="logo-tile__image">
+                                    <?php if (!empty($cabinet_info['logo_url'])): ?>
+                                        <img src="<?= $this->escape($cabinet_info['logo_url']) ?>" alt="<?= $this->escape($cabinet_info['name'] ?? 'Logo') ?>">
+                                    <?php else: ?>
+                                        <img src="/public/assets/logo.png" alt="<?= $this->escape($cabinet_info['name'] ?? 'Logo') ?>" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                                        <div class="logo-tile__placeholder" style="display: none;">
+                                            <i class="fas fa-building"></i>
+                                            <span><?= $this->escape($cabinet_info['name'] ?? 'Architecture Studio') ?></span>
+                                        </div>
+                                    <?php endif; ?>
+                                </div>
+                            </a>
+                        </div>
 
-                        <div class="card-body d-flex flex-column">
-                            <h5 class="card-title"><?= $this->escape($project['title']) ?></h5>
+                        <div class="logo-tile__contact-section" style="display: none;">
+                            <div class="logo-tile__contact-info">
+                                <?php if (!empty($cabinet_info['basic']['name'])): ?>
+                                    <h3 class="contact-info__name"><?= $this->escape($cabinet_info['basic']['name']) ?></h3>
+                                <?php endif; ?>
 
-                            <?php if (!empty($project['subtitle'])): ?>
-                                <p class="card-text text-muted"><?= $this->escape($project['subtitle']) ?></p>
-                            <?php endif; ?>
+                                <?php if (!empty($cabinet_info['contact']['address'])): ?>
+                                    <p class="contact-info__address">
+                                        <i class="fas fa-map-marker-alt" aria-hidden="true"></i>
+                                        <?php if (is_array($cabinet_info['contact']['address'])): ?>
+                                            <?= $this->escape(implode(', ', array_filter([
+                                                    $cabinet_info['contact']['address']['street'] ?? '',
+                                                    $cabinet_info['contact']['address']['city'] ?? '',
+                                                    $cabinet_info['contact']['address']['postal_code'] ?? ''
+                                            ]))) ?>
+                                        <?php else: ?>
+                                            <?= $this->escape($cabinet_info['contact']['address']) ?>
+                                        <?php endif; ?>
+                                    </p>
+                                <?php endif; ?>
 
-                            <?php if (!empty($project['header'])): ?>
-                                <p class="card-text small">
-                                    <strong>Category:</strong> <?= $this->escape($project['header']) ?>
-                                </p>
-                            <?php endif; ?>
+                                <?php if (!empty($cabinet_info['contact']['phone'])): ?>
+                                    <p class="contact-info__phone">
+                                        <i class="fas fa-phone" aria-hidden="true"></i>
+                                        <a href="tel:<?= $this->escape($cabinet_info['contact']['phone']) ?>"><?= $this->escape($cabinet_info['contact']['phone']) ?></a>
+                                    </p>
+                                <?php endif; ?>
 
-                            <div class="mt-auto">
-                                <a href="/project/<?= $project['id'] ?>" class="btn btn-primary">View Project</a>
+                                <?php if (!empty($cabinet_info['contact']['email'])): ?>
+                                    <p class="contact-info__email">
+                                        <i class="fas fa-envelope" aria-hidden="true"></i>
+                                        <a href="mailto:<?= $this->escape($cabinet_info['contact']['email']) ?>"><?= $this->escape($cabinet_info['contact']['email']) ?></a>
+                                    </p>
+                                <?php endif; ?>
+
+                                <?php if (!empty($cabinet_info['presentation']['about']['fr'])): ?>
+                                    <div class="contact-info__description">
+                                        <?= nl2br($this->escape($cabinet_info['presentation']['about']['fr'])) ?>
+                                    </div>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-    <?php endif; ?>
-</div>
 
-<!-- Additional info section -->
-<div class="bg-light py-5">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-8 mx-auto">
-                <h2 class="text-center mb-4">About This Portfolio</h2>
-                <p class="text-center">
-                    This is a custom CMS designed specifically for architect portfolios.
-                    It allows you to showcase your architectural projects in a beautiful masonry layout.
-                </p>
-
-                <?php if (empty($projects)): ?>
-                    <div class="alert alert-info">
-                        <h5>To start adding projects, you need to:</h5>
-                        <ol>
-                            <li>Log in to the admin panel</li>
-                            <li>Create your first project</li>
-                            <li>Upload images to showcase your work</li>
-                        </ol>
-                        <a href="/auth/login" class="btn btn-primary">Go to Admin Panel</a>
+                    <div class="logo-tile__contact-trigger" data-action="toggle-contact">
+                        CONTACT
                     </div>
+                </div>
+            </article>
+        <?php endif; ?>
+
+        <!-- Layout Tiles (from database layout table) -->
+        <?php if (!empty($layout_tiles)): ?>
+            <?php foreach ($layout_tiles as $layoutTile): ?>
+                <?php if ($layoutTile['itemtype'] === 'text' && !empty($layoutTile['item_data'])): ?>
+                    <?= $this->partial('partials/tiles/text', ['item' => $layoutTile['item_data']]) ?>
+
+                <?php elseif ($layoutTile['itemtype'] === 'project' && !empty($layoutTile['item_data'])): ?>
+                    <?= $this->partial('partials/tiles/project', ['project' => $layoutTile['item_data']]) ?>
+
                 <?php endif; ?>
-            </div>
-        </div>
+            <?php endforeach; ?>
+        <?php endif; ?>
+
+        <!-- Additional Projects (not in specific layout) -->
+        <?php if (!empty($projects)): ?>
+            <?php foreach ($projects as $project): ?>
+                <!-- Check if this project is already displayed via layout -->
+                <?php
+                $alreadyDisplayed = false;
+                if (!empty($layout_tiles)) {
+                    foreach ($layout_tiles as $layoutTile) {
+                        if ($layoutTile['itemtype'] === 'project' &&
+                                !empty($layoutTile['itemid']) &&
+                                $layoutTile['itemid'] == $project['id']) {
+                            $alreadyDisplayed = true;
+                            break;
+                        }
+                    }
+                }
+                ?>
+
+                <?php if (!$alreadyDisplayed): ?>
+                    <?= $this->partial('partials/tiles/project', ['project' => $project]) ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+
+        <!-- Additional Text Items (not in specific layout) -->
+        <?php if (!empty($text_items)): ?>
+            <?php foreach ($text_items as $textItem): ?>
+                <!-- Check if this text item is already displayed via layout -->
+                <?php
+                $alreadyDisplayed = false;
+                if (!empty($layout_tiles)) {
+                    foreach ($layout_tiles as $layoutTile) {
+                        if ($layoutTile['itemtype'] === 'text' &&
+                                !empty($layoutTile['itemid']) &&
+                                $layoutTile['itemid'] == $textItem['id']) {
+                            $alreadyDisplayed = true;
+                            break;
+                        }
+                    }
+                }
+                ?>
+
+                <?php if (!$alreadyDisplayed): ?>
+                    <?= $this->partial('partials/tiles/text', ['item' => $textItem]) ?>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        <?php endif; ?>
+
     </div>
-</div>
+</main>
+
+<!-- Debug information (remove in production) -->
+<?php if (defined('APP_DEBUG') && APP_DEBUG): ?>
+    <div style="position: fixed; bottom: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 10px; border-radius: 5px; font-size: 12px; max-width: 300px; z-index: 9999;">
+        <strong>Debug Info:</strong><br>
+        Layout tiles: <?= count($layout_tiles ?? []) ?><br>
+        Projects: <?= count($projects ?? []) ?><br>
+        Text items: <?= count($text_items ?? []) ?><br>
+        Cabinet info: <?= !empty($cabinet_info) ? 'Available' : 'None' ?><br>
+        <?php if (!empty($cabinet_info)): ?>
+            Cabinet name: <?= $cabinet_info['basic']['name'] ?? 'N/A' ?><br>
+            Logo URL: <?= $cabinet_info['logo_url'] ?? 'Default' ?><br>
+        <?php endif; ?>
+    </div>
+<?php endif; ?>
+
+<script>
+    // Initialize masonry when DOM is ready
+    document.addEventListener('DOMContentLoaded', function() {
+        console.log('DOM loaded, initializing masonry...');
+
+        const container = document.querySelector('.masonry-container');
+        if (container) {
+            // Initialize masonry controller first
+            if (typeof MasonryController !== 'undefined') {
+                window.masonryController = new MasonryController(container);
+
+                // Wait for masonry to be initialized, then setup logo tile integration
+                container.addEventListener('masonry:initialized', function() {
+                    console.log('Masonry initialized, setting up logo tile integration');
+
+                    // Logo tile contact functionality is now handled by LogoTile component
+                    // Remove custom logic as it's now integrated with masonry system
+                });
+            } else {
+                console.error('MasonryController not found');
+            }
+        } else {
+            console.error('Masonry container not found');
+        }
+    });
+</script>

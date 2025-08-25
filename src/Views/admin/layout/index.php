@@ -129,7 +129,7 @@
                                                         title="Remove">
                                                     <i class="fas fa-trash"></i>
                                                 </button>
-                                            <?php elseif ($item['itemtype'] !== 'image'): ?>: ?>
+                                            <?php elseif ($item['itemtype'] !== 'image'): ?>
                                                 <button type="button" class="btn btn-sm btn-outline-info edit-layout"
                                                         data-project-id="<?= $item['itemid'] ?>"
                                                         title="Edit Layout">

@@ -4,9 +4,12 @@ namespace Controllers;
 use Core\Controller;
 use Core\Request;
 use Core\Response;
+use Exception;
 use Models\Image;
 use Models\Item;
 use Models\Layout;
+use Models\User;
+use Models\Cabinet;
 
 /**
  * Project Controller
@@ -93,15 +96,42 @@ class ProjectController extends Controller
                 $project['coverimagepath'] = $this->imageModel->getImageUrl($filename, $id . '/original');
             }
         }
+
+        // Get project-specific layout tiles (where projectid = $id)
+        $layoutTiles = $this->layoutModel->getForPage($id);
         
-        // Get related projects
-        $relatedProjects = $this->getRelatedProjects($project);
+        // Get project gallery images for masonry tiles
+        $projectImages = $this->getGalleryImages($id);
         
-        // Render project view
+        // Get cabinet information for navigation using the Cabinet model
+        $cabinetInfo = null;
+        try {
+            $cabinetModel = new Cabinet($this->db);
+            $cabinetInfo = $cabinetModel->getAllInformation();
+        } catch (Exception $e) {
+            error_log("Warning: Could not load cabinet info: " . $e->getMessage());
+            
+            // Create default cabinet info if loading fails
+            $cabinetInfo = [
+                'name' => 'Architecture Studio',
+                'address' => '',
+                'phone' => '',
+                'email' => '',
+                'description' => '',
+                'logo_url' => 'public/assets/logo.png'
+            ];
+        }
+        
+        // Render project view with masonry data
         return $this->render('public/project', [
-            'title' => $project['title'],
+            'title' => $project['title'] . ' - ' . ($cabinetInfo['name'] ?? 'Architect Portfolio'),
+            'description' => $project['subtitle'] ?? $project['description'] ?? 'Architecture project showcase',
+            'architect_name' => $cabinetInfo['name'] ?? 'Architect',
+            'current_url' => $request->getUri(),
             'project' => $project,
-            'relatedProjects' => $relatedProjects
+            'layout_tiles' => $layoutTiles,
+            'project_images' => $projectImages,
+            'cabinet_info' => $cabinetInfo
         ]);
     }
     
