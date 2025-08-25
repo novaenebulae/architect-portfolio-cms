@@ -29,28 +29,28 @@ class HomeController extends Controller
                 // Get homepage layout tiles (parentitemid = 0)
                 $layoutTiles = $layoutModel->getForPage(0);
 
-                // Debug: Log what we get from layout
-                error_log("HomeController: Layout tiles found: " . count($layoutTiles));
-
-                // Get projects for project tiles
-                $projects = $itemModel->getProjects();
-
-                // Get text items separately to ensure they're available
-                $textItems = $itemModel->findByType('text', 'created_at DESC');
-                error_log("HomeController: Text items found: " . count($textItems));
-
-                // Add featured/cover images to each project
-                foreach ($projects as &$project) {
-                    $featuredImage = $imageModel->getFeaturedImage($project['id']);
-                    if ($featuredImage) {
-                        $project['image_url'] = $imageModel->getImageUrl(
-                            $featuredImage['filename'],
-                            $project['id'] . '/medium'
-                        );
-                    } elseif (!empty($project['coverimagepath'])) {
-                        $project['image_url'] = $project['coverimagepath'];
-                    } else {
-                        $project['image_url'] = null;
+                // Process each layout tile to get complete item data
+                foreach ($layoutTiles as &$layoutTile) {
+                    if (!empty($layoutTile['itemid'])) {
+                        $item = $itemModel->find($layoutTile['itemid']);
+                        if ($item) {
+                            $layoutTile['item_data'] = $item;
+                            
+                            // Add image data for projects
+                            if ($item['itemtype'] !== 'text') {
+                                $featuredImage = $imageModel->getFeaturedImage($item['id']);
+                                if ($featuredImage) {
+                                    $layoutTile['item_data']['image_url'] = $imageModel->getImageUrl(
+                                        $featuredImage['filename'],
+                                        $item['id'] . '/medium'
+                                    );
+                                } elseif (!empty($item['coverimagepath'])) {
+                                    $layoutTile['item_data']['image_url'] = $item['coverimagepath'];
+                                } else {
+                                    $layoutTile['item_data']['image_url'] = null;
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -90,60 +90,8 @@ class HomeController extends Controller
 
                 } catch (Exception $e) {
                     error_log("Warning: Could not load cabinet info: " . $e->getMessage());
-
-                    // Provide fallback cabinet info
-                    $cabinetInfo = [
-                        'basic' => [
-                            'name' => 'Architecture Studio',
-                            'founded' => ''
-                        ],
-                        'contact' => [
-                            'address' => '',
-                            'phone' => '',
-                            'email' => ''
-                        ],
-                        'presentation' => [
-                            'about' => [
-                                'fr' => '',
-                                'en' => ''
-                            ]
-                        ],
-                        'logo_url' => '/public/assets/logo.png'
-                    ];
                 }
 
-                // Process layout tiles and fetch associated items
-                foreach ($layoutTiles as &$layoutTile) {
-                    if ($layoutTile['itemtype'] === 'text' && !empty($layoutTile['itemid'])) {
-                        $textItem = $itemModel->find($layoutTile['itemid']);
-                        if ($textItem) {
-                            $layoutTile['item_data'] = $textItem;
-                            error_log("HomeController: Found text item - Title: " . $textItem['title'] . ", Content length: " . strlen($textItem['content'] ?? ''));
-                        }
-                    } elseif ($layoutTile['itemtype'] === 'project' && !empty($layoutTile['itemid'])) {
-                        // Find the project in our projects array
-                        foreach ($projects as $project) {
-                            if ($project['id'] == $layoutTile['itemid']) {
-                                $layoutTile['item_data'] = $project;
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                // Filter out text items that are already in layout to avoid duplicates
-                $usedTextIds = [];
-                foreach ($layoutTiles as $layoutTile) {
-                    if ($layoutTile['itemtype'] === 'text' && !empty($layoutTile['itemid'])) {
-                        $usedTextIds[] = $layoutTile['itemid'];
-                    }
-                }
-
-                $textItems = array_filter($textItems, function($textItem) use ($usedTextIds) {
-                    return !in_array($textItem['id'], $usedTextIds);
-                });
-
-                error_log("HomeController: Text items after filtering duplicates: " . count($textItems));
             } else {
                 // Fallback when no database
                 $cabinetInfo = [
@@ -177,8 +125,6 @@ class HomeController extends Controller
                 'architect_name' => $cabinetInfo['basic']['name'] ?? 'Architect',
                 'current_url' => $request->getUri(),
                 'layout_tiles' => $layoutTiles,
-                'projects' => $projects,
-                'text_items' => $textItems,
                 'cabinet_info' => $cabinetInfo
             ], 'app');
 

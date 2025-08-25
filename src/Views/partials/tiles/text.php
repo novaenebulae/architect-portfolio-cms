@@ -9,8 +9,14 @@
 
 // Ensure we have required data
 if (!isset($item) || empty($item)) {
+    echo '<div class="masonry-item masonry-item--text"><p>Erreur: Aucune donnée fournie</p></div>';
     return;
 }
+
+// Extract item data
+$itemId = $item['id'] ?? 'unknown';
+$title = $item['title'] ?? '';
+$content = $item['content'] ?? '';
 
 // Helper function to truncate text
 if (!function_exists('truncateText')) {
@@ -24,11 +30,23 @@ if (!function_exists('truncateText')) {
 
 // Prepare content
 $tileId = $item['id'] ?? uniqid('tile_');
-$title = $item['title'] ?? '';
 $subtitle = $item['subtitle'] ?? '';
-$content = $item['content'] ?? '';
-$previewContent = truncateText(strip_tags($content), 150);
-$hasExpandableContent = strlen(strip_tags($content)) > 150;
+
+$processedContent = '';
+if (!empty($content)) {
+    // Get processed content from markdown partial
+    $processedContent = $this->partial('partials/markdown', ['content' => $content]);
+
+    if (empty($processedContent)) {
+        // Fallback if markdown processing fails
+        $processedContent = nl2br(htmlspecialchars($content, ENT_QUOTES, 'UTF-8'));
+    }
+} else {
+    $processedContent = '<p><em>Aucun contenu disponible</em></p>';
+}
+
+$previewContent = truncateText(strip_tags($processedContent), 150);
+$hasExpandableContent = strlen(strip_tags($processedContent)) > 150;
 ?>
 
 <div class="masonry-item masonry-item--text"
@@ -51,33 +69,17 @@ $hasExpandableContent = strlen(strip_tags($content)) > 150;
             <?php if ($hasExpandableContent): ?>
                 <!-- Preview content (truncated) -->
                 <div class="text-tile__preview">
-                    <?= $this->escape($previewContent) ?>
+                    <?= $previewContent ?>
                 </div>
 
                 <!-- Full content (hidden by default) -->
                 <div class="text-tile__full" style="display: none;">
-                    <?php
-                    // Try to use markdown partial, fall back to simple HTML output
-                    try {
-                        echo $this->partial('partials/markdown', ['content' => $content]);
-                    } catch (Exception $e) {
-                        // Fallback: output content with basic HTML processing
-                        echo nl2br($this->escape($content));
-                    }
-                    ?>
+                    <?= $processedContent ?>
                 </div>
             <?php else: ?>
                 <!-- Short content displayed directly -->
                 <div class="text-tile__full">
-                    <?php
-                    // Try to use markdown partial, fall back to simple HTML output
-                    try {
-                        echo $this->partial('partials/markdown', ['content' => $content]);
-                    } catch (Exception $e) {
-                        // Fallback: output content with basic HTML processing
-                        echo nl2br($this->escape($content));
-                    }
-                    ?>
+                    <?= $processedContent ?>
                 </div>
             <?php endif; ?>
         </div>

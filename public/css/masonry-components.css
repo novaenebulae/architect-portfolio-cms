@@ -196,7 +196,7 @@
 }
 
 .text-tile__title {
-    font-size: 1.2rem; /* Taille réduite */
+    font-size: 1.0rem; /* Taille réduite pour meilleur ajustement */
     font-weight: 600;
     color: var(--text-primary);
     margin: 0 0 8px 0;
@@ -207,7 +207,7 @@
 }
 
 .text-tile__subtitle {
-    font-size: 0.9rem; /* Légèrement réduit */
+    font-size: 0.8rem; /* Réduit pour meilleur ajustement */
     color: var(--text-secondary);
     margin: 0;
     font-style: italic;
@@ -218,9 +218,12 @@
 .text-tile__content {
     flex: 1;
     position: relative;
-    font-size: 0.88rem; /* Taille de police réduite */
+    font-size: 0.8rem; /* Taille de police réduite pour meilleur ajustement */
     line-height: 1.6;
     margin-bottom: 0; /* Suppression de la marge car le bouton sera inline */
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal; /* Permet les retours à la ligne */
 }
 
 .text-tile__preview,
@@ -228,6 +231,9 @@
     line-height: 1.6;
     margin-bottom: 0;
     position: relative;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    white-space: normal; /* Permet les retours à la ligne */
 }
 
 /* Wrapper pour le bouton toggle inline */
@@ -284,8 +290,8 @@
     display: none;
 }
 
-/* Reste du CSS existant... */
-.text-tile__full {
+/* Only hide full content when preview is also present (expandable content) */
+.text-tile__content:has(.text-tile__preview) .text-tile__full {
     display: none;
 }
 

@@ -129,9 +129,9 @@ class ProjectController extends Controller
             'architect_name' => $cabinetInfo['name'] ?? 'Architect',
             'current_url' => $request->getUri(),
             'project' => $project,
-            'layout_tiles' => $layoutTiles,
-            'project_images' => $projectImages,
-            'cabinet_info' => $cabinetInfo
+            'layoutItems' => $layoutTiles,
+            'projectImages' => $projectImages,
+            'cabinet' => $cabinetInfo
         ]);
     }
     

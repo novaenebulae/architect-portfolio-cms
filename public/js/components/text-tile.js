@@ -38,26 +38,15 @@ class TextTile {
 
     init() {
         if (!this.element) {
-            console.error('TextTile: Element not found');
             return;
         }
 
         try {
-            console.log(`TextTile ${this.index}: Starting initialization`);
-
             // Find DOM elements
             this.findElements();
 
-            // Debug what we found
-            console.log(`TextTile ${this.index}: Found elements:`, {
-                textContent: !!this.textContent,
-                textContentClass: this.textContent ? this.textContent.className : 'none',
-                textContentHTML: this.textContent ? this.textContent.innerHTML.substring(0, 100) : 'none'
-            });
-
             // Validate we have content
             if (!this.textContent) {
-                console.warn(`TextTile ${this.index}: No content element found, trying to create structure`);
                 this.createBasicStructure();
             }
 
@@ -65,7 +54,6 @@ class TextTile {
             const hasContent = this.textContent && this.textContent.innerHTML.trim().length > 0;
 
             if (!hasContent) {
-                console.warn(`TextTile ${this.index}: No text content found in element`);
                 this.element.classList.add('text-tile--no-content');
                 return;
             }
@@ -82,14 +70,7 @@ class TextTile {
             // Set initial state
             this.setupInitialState();
 
-            console.log(`TextTile ${this.index}: Initialized successfully`, {
-                expandEnabled: this.config.expandEnabled,
-                widthExpandEnabled: this.config.widthExpandEnabled,
-                hasToggle: !!this.toggleButton
-            });
-
         } catch (error) {
-            console.error(`TextTile ${this.index}: Initialization failed`, error);
             this.element.classList.add('text-tile--error');
         }
     }
@@ -122,7 +103,6 @@ class TextTile {
         const potentialContent = this.element.innerHTML.trim();
 
         if (!potentialContent) {
-            console.warn(`TextTile ${this.index}: No content found to structure`);
             return;
         }
 
@@ -159,8 +139,6 @@ class TextTile {
         // Add content
         this.element.appendChild(contentDiv);
         this.textContent = contentDiv;
-
-        console.log(`TextTile ${this.index}: Created basic structure`);
     }
 
     setupTileStructure() {
@@ -176,7 +154,6 @@ class TextTile {
 
         // Only setup expand/collapse if content is long enough
         if (textOnly.length <= this.config.previewLength) {
-            console.log(`TextTile ${this.index}: Content too short for expand/collapse (${textOnly.length} chars)`);
             this.config.expandEnabled = false;
             this.config.widthExpandEnabled = false;
             return;
@@ -185,7 +162,6 @@ class TextTile {
         // Enable width expansion for longer content
         if (textOnly.length > this.config.previewLength * 2) {
             this.config.widthExpandEnabled = true;
-            console.log(`TextTile ${this.index}: Long content detected, enabling width expansion`);
         }
 
         // Create preview and full content if they don't exist
@@ -217,8 +193,6 @@ class TextTile {
         this.textContent.innerHTML = '';
         this.textContent.appendChild(this.previewContent);
         this.textContent.appendChild(this.fullContent);
-
-        console.log(`TextTile ${this.index}: Created preview/full content structure`);
     }
 
 
@@ -419,7 +393,6 @@ class TextTile {
             textContainer.appendChild(toggleWrapper);
         }
 
-        console.log(`TextTile ${this.index}: Created inline toggle button`);
     }
 
     updateToggleButton() {
@@ -437,7 +410,6 @@ class TextTile {
         this.toggleButton.setAttribute('aria-expanded', this.isExpanded.toString());
         this.toggleButton.setAttribute('aria-label', this.isExpanded ? 'Lire moins' : 'Lire plus');
 
-        console.log(`TextTile ${this.index}: Updated toggle button - expanded: ${this.isExpanded}`);
     }
 
     getState() {
@@ -468,7 +440,6 @@ class TextTile {
         this.toggleIcon = null;
         this.boundToggleClick = null;
 
-        console.log(`TextTile ${this.index}: Destroyed`);
     }
 }
 

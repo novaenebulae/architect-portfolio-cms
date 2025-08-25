@@ -66,7 +66,7 @@ class Layout extends Model
                        i.content, i.subtitle, i.header, i.footer, i.coverimagepath, i.metadata,
                        img.filename, img.project_id, img.is_featured, img.sort_order as image_sort_order
                 FROM {$this->table} l
-                LEFT JOIN item i ON l.itemtype IN ('project', 'text') AND l.itemid = i.id
+                LEFT JOIN item i ON l.itemid = i.id
                 LEFT JOIN image img ON l.itemtype = 'image' AND l.itemid = img.id
                 WHERE l.parentitemid = ?
                 ORDER BY l.sortorder ";
@@ -82,7 +82,7 @@ class Layout extends Model
                     'medium' => '/data/uploads/projects/' . $item['project_id'] . '/medium/' . $item['filename'],
                     'thumb' => '/data/uploads/projects/' . $item['project_id'] . '/thumb/' . $item['filename']
                 ];
-            } elseif ($item['itemtype'] === 'project' && $item['itemid']) {
+            } elseif ($item['itemid']) {
                 // For homepage (parentId = 0), only fetch featured image for project tiles
                 // For project pages (parentId > 0), this shouldn't happen as projects are not added to project layouts
                 if ($parentId === 0) {
@@ -96,19 +96,6 @@ class Layout extends Model
                             'original' => '/data/uploads/projects/' . $item['itemid'] . '/original/' . $featuredImages[0]['filename'],
                             'medium' => '/data/uploads/projects/' . $item['itemid'] . '/medium/' . $featuredImages[0]['filename'],
                             'thumb' => '/data/uploads/projects/' . $item['itemid'] . '/thumb/' . $featuredImages[0]['filename']
-                        ];
-                    }
-                } else {
-                    // Project page: fetch multiple images (legacy behavior, shouldn't be used anymore)
-                    $imagesSql = "SELECT * FROM image WHERE project_id = ? ORDER BY sort_order ASC LIMIT 5";
-                    $item['images'] = $this->db->fetchAll($imagesSql, [$item['itemid']]);
-                    
-                    // Add image URLs for each image
-                    foreach ($item['images'] as &$image) {
-                        $image['urls'] = [
-                            'original' => '/data/uploads/projects/' . $item['itemid'] . '/original/' . $image['filename'],
-                            'medium' => '/data/uploads/projects/' . $item['itemid'] . '/medium/' . $image['filename'],
-                            'thumb' => '/data/uploads/projects/' . $item['itemid'] . '/thumb/' . $image['filename']
                         ];
                     }
                 }
